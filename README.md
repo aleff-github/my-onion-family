@@ -20,17 +20,19 @@ For all variants and the unsigned release APK:
 
 Release output: `app/build/outputs/apk/release/app-release-unsigned.apk`. Distribution requires your own signing key; never commit it. The debug APK is signed with the local Android debug key.
 
-With a local Android device/emulator connected, run `./gradlew :app:connectedDebugAndroidTest`. The device tests use public Android accessibility APIs and temporary test storage; they do not call Onionoo. JVM tests use MockWebServer and Robolectric (API 26 and 35). Dependencies and the Robolectric Android runtimes are downloaded on the first run; test execution stays local.
+With a local Android device/emulator connected, run `./gradlew :app:connectedDebugAndroidTest`. The device tests cover add/family dialogs, light/dark presentation, relay navigation, chart scrubbing, card swipes and pull-to-refresh using public Android accessibility APIs and temporary test storage; they do not call Onionoo. JVM tests use MockWebServer and Robolectric (API 26 and 35). Dependencies and the Robolectric Android runtimes are downloaded on the first run; test execution stays local.
 
 `lint` also runs `verifyUiResources`: this project deliberately forbids nonempty Kotlin string literals in the small `ui` package and checks translation keys/placeholders. Protocol identifiers and network configuration belong in the data/model packages. Android Lint continues to check XML text and translation correctness. No network service performs these checks.
 
 ## Scope
 
-Search by nickname or complete fingerprint, select a public relay, optionally preview and import its mutual family, refresh or remove tracked relays. Families are imported as snapshots. Data is delayed and cached locally. Bridge support and advanced history are not implemented yet.
+Search by nickname or complete fingerprint, select a public relay, optionally preview and import its mutual family, refresh or remove tracked relays. Families are imported as snapshots. Data is delayed and cached locally. Bridge support is not implemented. Version 0.2.0 adds a compact watchlist overview, relay sections and native interactive historical charts for bandwidth, uptime, consensus weight and selection probabilities. See [statistics, gestures, formulas and caching](docs/STATISTICS.md).
 
 Fingerprints are normalized before storage and merging. Failed or incomplete refreshes preserve the entire saved snapshot; a relay absent from a successful complete response becomes unknown. Older responses cannot replace newer saved data. Source data older than 24 hours (or without a timestamp) is visibly marked. Corrupt local storage is preserved and blocks writes; Retry attempts to load it again without resetting it.
 
 `.fdroid.yml` provides initial F-Droid metadata. A tagged, reviewed build recipe and release signing are still needed before submission.
+
+Local results for version 0.2.0: [monitoring review](docs/MONITORING_REVIEW.md).
 
 ## License
 
