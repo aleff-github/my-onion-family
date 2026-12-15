@@ -52,6 +52,6 @@ class OnionooApi(
     fun refresh(nodes: List<Relay>): List<Relay> = nodes.chunked(50).flatMap { batch ->
         val response = details("lookup" to batch.joinToString(",") { RelayIdentity.lookupHash(it.fingerprint) })
         val found = response.relays.associateBy { it.fingerprint }
-        batch.map { found[it.fingerprint] ?: it.copy(running = null, published = response.published) }
+        batch.map { found[it.fingerprint] ?: Relay(fingerprint = it.fingerprint, nickname = it.nickname, published = response.published) }
     }
 }
