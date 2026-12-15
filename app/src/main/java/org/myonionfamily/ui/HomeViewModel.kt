@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -13,6 +14,9 @@ import kotlinx.coroutines.withContext
 import org.myonionfamily.data.local.RelayStore
 import org.myonionfamily.data.RelayRepository
 import org.myonionfamily.data.StorageException
+import org.myonionfamily.data.HistoryRepository
+import org.myonionfamily.data.HistoryResult
+import org.myonionfamily.data.local.HistoryStore
 import org.myonionfamily.data.remote.OnionooApi
 import org.myonionfamily.data.remote.onionooClient
 import org.myonionfamily.model.*
@@ -27,9 +31,16 @@ data class HomeState(
     val storageReady: Boolean = false
 )
 
+data class HistoryState(val fingerprint: String? = null, val loading: Boolean = false,
+    val result: HistoryResult = HistoryResult())
+
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val client = onionooClient(application.cacheDir)
     private val repository = RelayRepository(RelayStore(application.noBackupFilesDir), OnionooApi(client))
+    private val historyRepository = HistoryRepository(HistoryStore(application.noBackupFilesDir), OnionooApi(client)::history)
+    private val historyMutable = MutableStateFlow(HistoryState())
+    val history = historyMutable.asStateFlow()
+    private var historyJob: Job? = null
     private val mutable = MutableStateFlow(HomeState())
     val state = mutable.asStateFlow()
     init { load() }
@@ -94,6 +105,24 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun refresh() = operation {
         updateNodes { repository.refresh() }
     }
+
+    fun loadHistory(fingerprint: String, force: Boolean = false) {
+        if (mutable.value.nodes.none { it.fingerprint == fingerprint }) return
+        if (historyMutable.value.fingerprint == fingerprint && historyMutable.value.loading) return
+        historyJob?.cancel()
+        val previous = historyMutable.value.takeIf { it.fingerprint == fingerprint }?.result ?: HistoryResult()
+        historyMutable.value = HistoryState(fingerprint, true, previous)
+        historyJob = viewModelScope.launch {
+            try {
+                val result = historyRepository.load(fingerprint, force) {
+                    historyMutable.value = HistoryState(fingerprint, true, it)
+                }
+                historyMutable.value = HistoryState(fingerprint, false, result)
+            } catch (e: CancellationException) { throw e }
+        }
+    }
+
+    fun closeHistory() { historyJob?.cancel(); historyMutable.value = HistoryState() }
 
     override fun onCleared() {
         client.dispatcher.cancelAll()

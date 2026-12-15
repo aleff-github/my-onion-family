@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.myonionfamily.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -19,7 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.myonionfamily.R
-import org.myonionfamily.model.Relay
+import org.myonionfamily.model.*
 
 @Composable
 fun HomeScreen(model: HomeViewModel) {
@@ -30,12 +40,28 @@ fun HomeScreen(model: HomeViewModel) {
     var removing by remember { mutableStateOf<Relay?>(null) }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
 
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    val history by model.history.collectAsStateWithLifecycle()
+    val selectedIndex = state.nodes.indexOfFirst { it.fingerprint == selected }
+    LaunchedEffect(selected, selectedIndex >= 0) {
+        if (selected == null) model.closeHistory()
+        else if (selectedIndex >= 0) model.loadHistory(requireNotNull(selected))
+    }
+    BackHandler(enabled = selectedIndex >= 0) { selected = null }
+    if (selectedIndex >= 0) {
+        RelayScreen(state.nodes, selectedIndex,
+            if (history.fingerprint == selected) history else HistoryState(loading = true), initialTab = 1,
+            onBack = { selected = null }, onSelect = { selected = it.fingerprint },
+            onRefresh = { model.refresh(); selected?.let { model.loadHistory(it, force = true) } },
+            detailsBusy = state.busy, notice = state.notice)
+        return
+    }
     HomeContent(
         state = state, expanded = expanded, showNotice = !adding,
         onAdd = { model.clearSearch(); query = ""; family = false; adding = true },
         onRefresh = model::refresh, onRetry = model::retryStorage,
         onToggleDetails = { expanded = if (expanded == it.fingerprint) null else it.fingerprint },
-        onRemove = { removing = it }
+        onRemove = { removing = it }, onStatistics = { selected = it.fingerprint }
     )
     if (adding) {
         AddRelayDialog(
@@ -67,6 +93,7 @@ fun HomeScreen(model: HomeViewModel) {
 }
 
 /** Presentation only: all actions are delegated to HomeScreen and its existing ViewModel. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeContent(
     state: HomeState,
@@ -76,8 +103,16 @@ internal fun HomeContent(
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     onToggleDetails: (Relay) -> Unit,
-    onRemove: (Relay) -> Unit
+    onRemove: (Relay) -> Unit,
+    onStatistics: (Relay) -> Unit = {}
 ) {
+    val haptic = LocalHapticFeedback.current
+    val refresh = {
+        if (!state.busy && state.storageReady && state.nodes.isNotEmpty()) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onRefresh()
+        }
+    }
     Scaffold(containerColor = MaterialTheme.colorScheme.background, bottomBar = {
         Surface(tonalElevation = 2.dp) {
             Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
@@ -91,7 +126,8 @@ internal fun HomeContent(
             }
         }
     }) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        PullToRefreshBox(isRefreshing = state.busy, onRefresh = refresh,
+            modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = Spacing.large, vertical = Spacing.extraLarge),
@@ -104,12 +140,13 @@ internal fun HomeContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                if (state.nodes.isNotEmpty()) item { RelaySummary(state.nodes) }
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                         Text(stringResource(R.string.monitored_relays), style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.weight(1f))
-                        TextButton(onClick = onRefresh,
+                        TextButton(onClick = refresh,
                             enabled = !state.busy && state.storageReady && state.nodes.isNotEmpty()) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(Spacing.tiny))
@@ -124,8 +161,12 @@ internal fun HomeContent(
                 }
                 if (state.nodes.isEmpty() && !state.busy && state.storageReady) item { EmptyRelays() }
                 items(state.nodes, key = { it.fingerprint }) { relay ->
-                    RelayCard(relay, expanded == relay.fingerprint, state.busy,
-                        onToggleDetails = { onToggleDetails(relay) }, onRemove = { onRemove(relay) })
+                    RelaySwipeActions(enabled = !state.busy, onStatistics = { onStatistics(relay) },
+                        onRemove = { onRemove(relay) }, modifier = Modifier.animateItem()) {
+                        RelayCard(relay, expanded == relay.fingerprint, state.busy,
+                            onToggleDetails = { onToggleDetails(relay) }, onRemove = { onRemove(relay) },
+                            identity = identityPrefix(relay, state.nodes), onStatistics = { onStatistics(relay) })
+                    }
                 }
             }
         }
@@ -147,4 +188,42 @@ private fun EmptyRelays() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
+}
+
+@Composable
+private fun RelaySummary(nodes: List<Relay>) {
+    val totals = remember(nodes) { relayTotals(nodes) }
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            Text(stringResource(R.string.summary_status, totals.running, totals.stopped, totals.unknown),
+                style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.large)) {
+                Box(Modifier.weight(1f)) { SummaryValue(stringResource(R.string.weight_total), numberText(totals.weight)) }
+                Box(Modifier.weight(1f)) { SummaryValue(stringResource(R.string.bandwidth_total), rateText(totals.bandwidth)) }
+            }
+            Text(stringResource(R.string.partial_totals), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun RelaySwipeActions(enabled: Boolean, onStatistics: () -> Unit, onRemove: () -> Unit,
+    modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val threshold = with(LocalDensity.current) { 72.dp.toPx() }
+    val haptic = LocalHapticFeedback.current
+    val statistics by rememberUpdatedState(onStatistics)
+    val remove by rememberUpdatedState(onRemove)
+    var drag by remember { mutableFloatStateOf(0f) }
+    val offset by animateFloatAsState(drag)
+    Box(modifier.offset { IntOffset(offset.roundToInt(), 0) }.pointerInput(enabled, threshold) {
+        if (enabled) detectHorizontalDragGestures(onDragStart = { drag = 0f }, onDragCancel = { drag = 0f },
+            onDragEnd = {
+                if (drag >= threshold || drag <= -threshold) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    if (drag > 0) statistics() else remove()
+                }
+                drag = 0f
+            }, onHorizontalDrag = { change, amount -> change.consume(); drag = (drag + amount).coerceIn(-threshold * 2, threshold * 2) })
+    }) { content() }
 }

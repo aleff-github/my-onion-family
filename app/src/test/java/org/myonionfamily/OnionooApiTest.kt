@@ -37,6 +37,19 @@ class OnionooApiTest {
         assertEquals("Test", url.queryParameter("search"))
     }
 
+    @Test fun extendedDetailsRemainOptionalAndRejectInvalidData() = withApi { server, api ->
+        val extended = relay().dropLast(1) + ""","last_restarted":"2026-01-01 00:00:00","advertised_bandwidth":100,"observed_bandwidth":200,"measured":true,"effective_family":["${other.lowercase()}","$other"]}"""
+        server.enqueue(MockResponse().setBody(response(extended)))
+        val result = api.search(fp).relays.single()
+        assertEquals(100L, result.advertisedBandwidth); assertEquals(200L, result.observedBandwidth)
+        assertEquals(listOf(other), result.effectiveFamily); assertEquals(true, result.measured)
+        listOf(extended.replace(":100", ":-1"), extended.replace(":200", ":-1"),
+            extended.replace("2026-01-01 00:00:00", "bad"), extended.replace(other.lowercase(), "bad")).forEach { invalid ->
+            server.enqueue(MockResponse().setBody(response(invalid)))
+            assertThrows(IOException::class.java) { api.search(fp) }
+        }
+    }
+
     @Test fun invalidInputNeverMakesARequest() = withApi { server, api ->
         listOf("", "name with spaces", "a".repeat(39), "host:foo", "../details").forEach {
             assertThrows(IllegalArgumentException::class.java) { api.search(it) }

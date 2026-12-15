@@ -16,7 +16,12 @@ data class Relay(
     val version: String? = null,
     @SerialName("or_addresses") val addresses: List<String> = emptyList(),
     @SerialName("recommended_version") val recommendedVersion: Boolean? = null,
-    val published: String? = null
+    val published: String? = null,
+    @SerialName("last_restarted") val lastRestarted: String? = null,
+    @SerialName("advertised_bandwidth") val advertisedBandwidth: Long? = null,
+    @SerialName("observed_bandwidth") val observedBandwidth: Long? = null,
+    @SerialName("effective_family") val effectiveFamily: List<String>? = null,
+    val measured: Boolean? = null
 )
 
 @Serializable

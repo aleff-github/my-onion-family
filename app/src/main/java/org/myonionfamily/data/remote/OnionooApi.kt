@@ -25,7 +25,7 @@ class OnionooApi(
     private fun details(vararg parameters: Pair<String, String>): RelayResponse {
         val url = base.newBuilder().addPathSegment("details")
             .addQueryParameter("type", "relay")
-            .addQueryParameter("fields", "fingerprint,nickname,running,flags,consensus_weight,version,or_addresses,recommended_version")
+            .addQueryParameter("fields", "fingerprint,nickname,running,flags,consensus_weight,version,or_addresses,recommended_version,last_restarted,advertised_bandwidth,observed_bandwidth,effective_family,measured")
         parameters.forEach { (key, value) -> url.addQueryParameter(key, value) }
         client.newCall(Request.Builder().url(url.build()).build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP " + response.code)
@@ -39,13 +39,41 @@ class OnionooApi(
                 return result.copy(relays = mergeRelays(emptyList(), result.relays.map {
                     require(RelayIdentity.validNickname(it.nickname))
                     require(it.consensusWeight == null || it.consensusWeight >= 0)
-                    it.copy(published = result.published)
+                    require(it.advertisedBandwidth == null || it.advertisedBandwidth >= 0)
+                    require(it.observedBandwidth == null || it.observedBandwidth >= 0)
+                    require(it.lastRestarted == null || sourceInstant(it.lastRestarted) != null)
+                    require(it.effectiveFamily?.all { member -> RelayIdentity.fingerprint(member) != null } != false)
+                    it.copy(published = result.published,
+                        effectiveFamily = it.effectiveFamily?.map { member -> requireNotNull(RelayIdentity.fingerprint(member)) }?.distinct())
                 }))
             } catch (e: SerializationException) {
                 throw IOException("Malformed response", e)
             } catch (e: IllegalArgumentException) {
                 throw IOException("Invalid relay data", e)
             }
+        }
+    }
+
+    fun history(fingerprint: String, endpoint: HistoryEndpoint, revalidate: Boolean = false): HistorySnapshot {
+        val fp = requireNotNull(RelayIdentity.fingerprint(fingerprint))
+        val url = base.newBuilder().addPathSegment(endpoint.path).addQueryParameter("type", "relay")
+            .addQueryParameter("lookup", RelayIdentity.lookupHash(fp)).build()
+        val request = Request.Builder().url(url).apply {
+            if (revalidate) cacheControl(okhttp3.CacheControl.Builder().maxAge(0, TimeUnit.SECONDS).build())
+        }.build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("HTTP " + response.code)
+            val source = response.body?.source() ?: throw IOException("Empty history")
+            if (source.request(4_194_305L)) throw IOException("History response too large")
+            try {
+                val result = json.decodeFromString<HistoryResponse>(source.readUtf8())
+                require(Regex("8\\.[0-9]+").matches(result.version))
+                require(result.truncated == 0 && result.skipped == 0 && result.relays.size <= 1)
+                val relay = result.relays.singleOrNull()?.let {
+                    it.copy(fingerprint = requireNotNull(RelayIdentity.fingerprint(it.fingerprint)))
+                }
+                return HistorySnapshot(endpoint, fp, result.published, System.currentTimeMillis(), relay).also { it.validate() }
+            } catch (e: IllegalArgumentException) { throw IOException("Invalid history", e) }
         }
     }
 

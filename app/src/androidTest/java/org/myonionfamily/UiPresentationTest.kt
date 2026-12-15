@@ -21,7 +21,10 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.*
 import org.junit.Test
-import org.myonionfamily.model.Relay
+import org.myonionfamily.model.*
+import org.myonionfamily.ui.RelayScreen
+import org.myonionfamily.ui.HistoryState
+import org.myonionfamily.data.HistoryResult
 import org.myonionfamily.ui.AddRelayDialog
 import org.myonionfamily.ui.HomeContent
 import org.myonionfamily.ui.HomeState
@@ -60,6 +63,7 @@ class UiPresentationTest {
             find(root(), predicate)?.let { return it }
             SystemClock.sleep(50)
         }
+        capture("failure-node.png")
         throw AssertionError("Expected UI element not found")
     }
 
@@ -72,6 +76,7 @@ class UiPresentationTest {
             }
             swipe(up = true)
         }
+        capture("failure-action.png")
         throw AssertionError("Action not reachable: $text")
     }
 
@@ -101,6 +106,8 @@ class UiPresentationTest {
         var target = node
         while (!target.isClickable) target = target.parent ?: throw AssertionError("Missing click action")
         assertTrue(target.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        instrumentation.waitForIdleSync()
+        SystemClock.sleep(350)
     }
 
     private fun capture(name: String) {
@@ -136,8 +143,9 @@ class UiPresentationTest {
             assertNull(find(root()) { it.text?.toString() == sample.fingerprint })
             capture("home-light.png")
             click(activity.getString(R.string.details))
-            awaitNode { it.text?.toString() == sample.fingerprint }
+            reachable { it.text?.toString() == sample.fingerprint }
             capture("details-light.png")
+            repeat(2) { swipe(up = false) }
             click(activity.getString(R.string.hide_details))
             instrumentation.runOnMainSync {
                 dark.value = true
@@ -185,6 +193,138 @@ class UiPresentationTest {
             assertEquals(1, confirmations.get())
         } finally { instrumentation.runOnMainSync {
             activity.resources.updateConfiguration(originalConfiguration, activity.resources.displayMetrics)
+            activity.finish()
+        } }
+    }
+
+    private fun drag(fromX: Float, fromY: Float, toX: Float, toY: Float) {
+        val started = SystemClock.uptimeMillis()
+        fun event(action: Int, x: Float, y: Float) {
+            val motion = MotionEvent.obtain(started, SystemClock.uptimeMillis(), action, x, y, 0)
+            motion.source = InputDevice.SOURCE_TOUCHSCREEN
+            instrumentation.uiAutomation.injectInputEvent(motion, true)
+            motion.recycle()
+        }
+        event(MotionEvent.ACTION_DOWN, fromX, fromY)
+        for (step in 1..16) {
+            SystemClock.sleep(20)
+            event(MotionEvent.ACTION_MOVE, fromX + (toX - fromX) * step / 16, fromY + (toY - fromY) * step / 16)
+        }
+        event(MotionEvent.ACTION_UP, toX, toY)
+        SystemClock.sleep(500)
+    }
+
+    private fun reachable(predicate: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo {
+        repeat(8) {
+            find(root(), predicate)?.let { return it }
+            swipe(up = true)
+        }
+        throw AssertionError("Element not reachable by scrolling")
+    }
+
+    @Test fun cardSwipesButtonsAndPullToRefreshRemainAvailable() {
+        val activity = launch()
+        val stats = AtomicInteger(); val removed = AtomicInteger(); val refreshed = AtomicInteger()
+        try {
+            instrumentation.runOnMainSync { activity.setContent { MyOnionFamilyTheme {
+                HomeContent(HomeState(nodes = nodes, busy = false, storageReady = true), null, true,
+                    onAdd = {}, onRefresh = { refreshed.incrementAndGet() }, onRetry = {}, onToggleDetails = {},
+                    onRemove = { removed.incrementAndGet() }, onStatistics = { stats.incrementAndGet() })
+            } } }
+            val screen = Rect(); requireNotNull(root()).getBoundsInScreen(screen)
+            val name = reachable { it.text?.toString() == sample.nickname }
+            val bounds = Rect(); name.getBoundsInScreen(bounds)
+            drag(screen.width() * 0.25f, bounds.exactCenterY(), screen.width() * 0.8f, bounds.exactCenterY())
+            assertEquals(1, stats.get())
+            drag(screen.width() * 0.8f, bounds.exactCenterY(), screen.width() * 0.25f, bounds.exactCenterY())
+            assertEquals(1, removed.get())
+            clickNode(reachable { it.contentDescription?.toString() == activity.getString(R.string.statistics) })
+            assertEquals(2, stats.get())
+            repeat(3) { swipe(up = false) }
+            refreshed.set(0)
+            drag(screen.exactCenterX(), screen.height() * 0.25f, screen.exactCenterX(), screen.height() * 0.8f)
+            assertEquals(1, refreshed.get())
+        } finally { instrumentation.runOnMainSync { activity.finish() } }
+    }
+
+    @Test fun relayTabsChartScrubbingAndHeaderNavigationDoNotConflict() {
+        val activity = launch()
+        val index = mutableStateOf(0)
+        val dark = mutableStateOf(false)
+        val back = AtomicInteger()
+        val graph = GraphHistory("2026-12-01 00:00:00", "2026-12-01 04:00:00", 3600, 1000.0, listOf(10, null, 30, 20, 40))
+        try {
+            instrumentation.runOnMainSync { activity.setContent { MyOnionFamilyTheme(darkTheme = dark.value) {
+                val relay = nodes[index.value]
+                val snapshot = HistorySnapshot(HistoryEndpoint.BANDWIDTH, relay.fingerprint, sample.published!!, 1,
+                    RelayHistory(relay.fingerprint, read = mapOf("1_month" to graph)))
+                RelayScreen(nodes, index.value, HistoryState(relay.fingerprint, false,
+                    HistoryResult(mapOf(HistoryEndpoint.BANDWIDTH to snapshot))), 1,
+                    onBack = { back.incrementAndGet() }, onSelect = { chosen -> index.value = nodes.indexOf(chosen) }, onRefresh = {})
+            } } }
+            awaitNode { it.text?.toString() == activity.getString(R.string.metric_read) }
+            capture("statistics-light.png")
+            val chart = reachable { it.contentDescription?.toString()?.startsWith(activity.getString(R.string.metric_read) + ".") == true }
+            val bounds = Rect(); chart.getBoundsInScreen(bounds)
+            drag(bounds.left + bounds.width() * 0.88f, bounds.exactCenterY(),
+                bounds.left + bounds.width() * 0.12f, bounds.exactCenterY())
+            capture("chart-after-drag.png")
+            // Scrubbing keeps the Statistics tab selected and does not change the relay.
+            assertEquals(0, index.value)
+            assertNotNull(find(root()) { it.contentDescription?.toString()?.startsWith(activity.getString(R.string.metric_read) + ".") == true })
+            click(activity.getString(R.string.next_sample))
+            reachable { it.text?.toString()?.contains(activity.getString(R.string.missing_sample)) == true }
+            click(activity.getString(R.string.information))
+            clickNode(awaitNode { it.text?.toString() == activity.getString(R.string.copy_fingerprint) })
+            awaitNode { it.text?.toString() == activity.getString(R.string.fingerprint_copied) }
+            val header = awaitNode { it.text?.toString() == activity.getString(R.string.relay_position, 1, 2) }
+            header.getBoundsInScreen(bounds)
+            val screen = Rect(); requireNotNull(root()).getBoundsInScreen(screen)
+            drag(screen.width() * 0.75f, bounds.exactCenterY(), screen.width() * 0.25f, bounds.exactCenterY())
+            assertEquals(1, index.value)
+            awaitNode { it.text?.toString() == nodes[1].nickname }
+            clickNode(awaitNode { it.contentDescription?.toString() == activity.getString(R.string.previous_relay) })
+            assertEquals(0, index.value)
+            click(activity.getString(R.string.overview))
+            awaitNode { it.text?.toString() == activity.getString(R.string.uptime_session) }
+            // Swipe over ordinary content changes section, not relay.
+            val content = awaitNode { it.text?.toString() == activity.getString(R.string.uptime_session) }
+            content.getBoundsInScreen(bounds)
+            drag(screen.width() * 0.8f, bounds.exactCenterY(), screen.width() * 0.2f, bounds.exactCenterY())
+            repeat(3) { swipe(up = false) }
+            awaitNode { it.text?.toString() == activity.getString(R.string.metric_read) }
+            assertEquals(0, index.value)
+            instrumentation.runOnMainSync { dark.value = true }
+            capture("statistics-dark.png")
+            click(activity.getString(R.string.period_five_years))
+            awaitNode { it.text?.toString() == activity.getString(R.string.history_missing) }
+            clickNode(awaitNode { it.contentDescription?.toString() == activity.getString(R.string.back) })
+            assertEquals(1, back.get())
+        } finally { instrumentation.runOnMainSync { activity.finish() } }
+    }
+
+
+    @Suppress("DEPRECATION")
+    @Test fun italianRelayInformationRemainsReachableWithLargeText() {
+        val activity = launch()
+        val original = Configuration(activity.resources.configuration)
+        try {
+            instrumentation.runOnMainSync {
+                activity.resources.updateConfiguration(Configuration(original).apply {
+                    fontScale = 1.6f; setLocale(java.util.Locale.ITALIAN)
+                }, activity.resources.displayMetrics)
+                activity.setContent { MyOnionFamilyTheme(darkTheme = true) {
+                    RelayScreen(listOf(sample.copy(effectiveFamily = emptyList())), 0, HistoryState(), 2,
+                        onBack = {}, onSelect = {}, onRefresh = {})
+                } }
+            }
+            clickNode(awaitNode { it.text?.toString() == activity.getString(R.string.copy_fingerprint) })
+            awaitNode { it.text?.toString() == activity.getString(R.string.fingerprint_copied) }
+            reachable { it.text?.toString() == activity.getString(R.string.effective_family) }
+            reachable { it.text?.toString() == activity.getString(R.string.no_family_members) }
+            capture("information-italian-large-font.png")
+        } finally { instrumentation.runOnMainSync {
+            activity.resources.updateConfiguration(original, activity.resources.displayMetrics)
             activity.finish()
         } }
     }

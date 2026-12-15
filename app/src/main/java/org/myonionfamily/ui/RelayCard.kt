@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
@@ -29,23 +30,27 @@ import java.time.format.FormatStyle
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun RelayCard(relay: Relay, expanded: Boolean, busy: Boolean, onToggleDetails: () -> Unit, onRemove: () -> Unit) {
+internal fun RelayCard(relay: Relay, expanded: Boolean, busy: Boolean, onToggleDetails: () -> Unit, onRemove: () -> Unit,
+    identity: String = relay.fingerprint.take(8), onStatistics: () -> Unit = {}) {
     val locale = LocalConfiguration.current.locales[0]
     val weight = relay.consensusWeight?.let { NumberFormat.getIntegerInstance(locale).format(it) }
         ?: stringResource(R.string.unknown)
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-        Column(Modifier.padding(Spacing.extraLarge), verticalArrangement = Arrangement.spacedBy(Spacing.large)) {
+        Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                Text(relay.nickname, style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(end = Spacing.small))
+                Column(Modifier.padding(end = Spacing.small)) {
+                    Text(relay.nickname, style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.identity_hint, identity), style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 StatusBadge(relay.running)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.large)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                     DetailLabel(stringResource(R.string.weight_label))
-                    Text(weight, style = MaterialTheme.typography.titleLarge)
+                    Text(weight, style = MaterialTheme.typography.titleMedium)
                 }
                 Column(Modifier.weight(1.3f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                     DetailLabel(stringResource(R.string.updated_label))
@@ -65,6 +70,9 @@ internal fun RelayCard(relay: Relay, expanded: Boolean, busy: Boolean, onToggleD
                     Icon(if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                         contentDescription = null, modifier = Modifier.size(20.dp))
                 }
+                IconButton(onClick = onStatistics) {
+                    Icon(painterResource(R.drawable.ic_statistics), contentDescription = stringResource(R.string.statistics))
+                }
                 IconButton(onClick = onRemove, enabled = !busy) {
                     Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.remove_node),
                         tint = if (busy) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -79,7 +87,7 @@ internal fun RelayCard(relay: Relay, expanded: Boolean, busy: Boolean, onToggleD
 }
 
 @Composable
-private fun StatusBadge(running: Boolean?) {
+internal fun StatusBadge(running: Boolean?) {
     InfoBadge(
         text = stringResource(when (running) { true -> R.string.running; false -> R.string.not_running; null -> R.string.unknown }),
         containerColor = when (running) {
@@ -97,7 +105,7 @@ private fun StatusBadge(running: Boolean?) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RelayDetails(relay: Relay) {
+internal fun RelayDetails(relay: Relay) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.large)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
