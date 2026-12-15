@@ -1,0 +1,30 @@
+# My Onion Family — software development plan
+
+Free Android application for monitoring Tor relays and families using the public Onionoo API. License: GPL-3.0-only. No accounts, analytics, ads or proprietary backend.
+
+## MVP
+- Single screen listing monitored nodes; add node or family, remove node, refresh and view details.
+- Search by nickname or fingerprint; confirm ambiguous results. Import effective family as a snapshot, deduplicate by fingerprint. Removal is local only.
+- Display running/not running/unknown, flags, consensus weight, version and source timestamp. Preserve cached data on network failure; never infer offline from a failed request.
+- Kotlin, Jetpack Compose, Material 3, ViewModel, repository, OkHttp, Kotlinx Serialization and Room. Use HTTPS, HTTP caching and bounded requests. No raw bridge fingerprints sent to Onionoo; bridge support requires dedicated privacy tests.
+- All user-facing text, errors, accessibility labels and plurals in Android resources. English default, Italian translation; locale-aware formatting. No hardcoded UI strings.
+
+## Layout
+`app/src/main/java/org/myonionfamily/{ui,data/remote,data/local,model}`; `app/src/main/res/{values,values-it}`; unit and instrumentation tests; Gradle version catalog; CI; F-Droid metadata.
+
+## Free software requirements
+Full GPLv3 license, SPDX headers, compatible dependencies, pinned versions, contribution and translation guides, privacy and security documentation. No proprietary SDKs. Reproducible builds where feasible.
+
+## Acceptance criteria
+- Add and remove nodes; persistence across restarts; family import without duplicates.
+- Handle empty results, malformed responses, HTTP errors and stale data.
+- Android lint rejects hardcoded UI text; English and Italian resources complete.
+- Unit tests for parsing, identity and family import; build and lint in CI.
+
+## Roadmap
+1. Bootstrap Android project and localization.
+2. Implement Onionoo client, local storage and minimal UI.
+3. Test, document and package MVP.
+4. Add historical statistics and optional local notifications/Orbot support after MVP.
+
+API reference: https://metrics.torproject.org/onionoo.html
