@@ -10,7 +10,7 @@ Free Android application for monitoring Tor relays and families using the public
 - All user-facing text, errors, accessibility labels and plurals in Android resources. English default, Italian translation; locale-aware formatting. No hardcoded UI strings.
 
 ## Layout
-`app/src/main/java/org/myonionfamily/{ui,data/remote,data/local,model}`; `app/src/main/res/{values,values-it}`; unit and instrumentation tests; Gradle version catalog; CI; F-Droid metadata.
+`app/src/main/java/org/myonionfamily/{ui,data/remote,data/local,model}`; `app/src/main/res/{values,values-it}`; unit and instrumentation tests; Gradle version catalog; local tests; F-Droid metadata.
 
 ## Free software requirements
 Full GPLv3 license, SPDX headers, compatible dependencies, pinned versions, contribution and translation guides, privacy and security documentation. No proprietary SDKs. Reproducible builds where feasible.
@@ -19,7 +19,7 @@ Full GPLv3 license, SPDX headers, compatible dependencies, pinned versions, cont
 - Add and remove nodes; persistence across restarts; family import without duplicates.
 - Handle empty results, malformed responses, HTTP errors and stale data.
 - Android lint rejects hardcoded UI text; English and Italian resources complete.
-- Unit tests for parsing, identity and family import; build and lint in CI.
+- Unit tests for parsing, identity and family import; build and lint locally. No GitHub Actions or other hosted CI.
 
 ## Roadmap
 1. Bootstrap Android project and localization.
