@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.myonionfamily.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import java.security.MessageDigest
+import java.util.Locale
+
+@Serializable
+data class Relay(
+    val fingerprint: String,
+    val nickname: String,
+    val running: Boolean? = null,
+    val flags: List<String> = emptyList(),
+    @SerialName("consensus_weight") val consensusWeight: Long? = null,
+    val version: String? = null,
+    @SerialName("or_addresses") val addresses: List<String> = emptyList(),
+    @SerialName("effective_family") val effectiveFamily: List<String>? = null,
+    @SerialName("recommended_version") val recommendedVersion: Boolean? = null,
+    val published: String? = null
+)
+
+@Serializable
+data class RelayResponse(
+    val version: String,
+    @SerialName("relays_published") val published: String? = null,
+    val relays: List<Relay>,
+    @SerialName("relays_truncated") val truncated: Int = 0
+)
+
+object RelayIdentity {
+    private val hex = Regex("[0-9a-fA-F]{40}")
+    private val nickname = Regex("[a-zA-Z0-9]{1,19}")
+    fun fingerprint(value: String): String? =
+        value.trim().removePrefix("$").takeIf(hex::matches)?.uppercase(Locale.ROOT)
+    fun validNickname(value: String) = nickname.matches(value.trim())
+    // Onionoo hashes the binary 20-byte identity, not its textual representation.
+    fun lookupHash(value: String): String {
+        val normalized = requireNotNull(fingerprint(value))
+        val bytes = normalized.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        return MessageDigest.getInstance("SHA-1").digest(bytes)
+            .joinToString("") { "%02X".format(Locale.ROOT, it.toInt() and 255) }
+    }
+}
+
+fun mergeRelays(existing: List<Relay>, incoming: List<Relay>): List<Relay> =
+    (existing + incoming).associateBy { it.fingerprint }.values.toList()

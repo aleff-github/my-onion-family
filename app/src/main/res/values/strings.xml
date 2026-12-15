@@ -1,0 +1,35 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="app_name" translatable="false">My Onion Family</string>
+    <string name="data_source">Data from Tor Project Onionoo. Not real-time.</string>
+    <string name="add_node_family">Add node or family</string>
+    <string name="refresh">Refresh</string>
+    <string name="empty_nodes">No monitored nodes</string>
+    <string name="weight">Consensus weight: %1$s</string>
+    <string name="updated">Source updated: %1$s</string>
+    <string name="flags">Flags: %1$s</string>
+    <string name="tor_version">Tor version: %1$s</string>
+    <string name="recommended">Recommended version</string>
+    <string name="not_recommended">Version not recommended</string>
+    <string name="unknown">Unknown</string>
+    <string name="details">Details</string>
+    <string name="hide_details">Hide details</string>
+    <string name="remove_node">Remove node</string>
+    <string name="node">Node</string>
+    <string name="family">Family</string>
+    <string name="nickname_fingerprint">Public relay nickname or fingerprint</string>
+    <string name="search">Search</string>
+    <string name="family_preview">Family members to import</string>
+    <string name="preview_family">Preview family</string>
+    <string name="add_node">Add node</string>
+    <string name="add_family">Add family</string>
+    <string name="cancel">Cancel</string>
+    <string name="remove_confirmation">Stop monitoring %1$s on this device?</string>
+    <string name="running">Running</string>
+    <string name="not_running">Not running</string>
+    <string name="invalid">Enter a valid relay nickname or full fingerprint.</string>
+    <string name="failed">Operation failed. Previously saved data is unchanged.</string>
+    <string name="no_results">No matching public relays found.</string>
+    <string name="truncated">Only the first results are shown. Refine the search.</string>
+    <string name="storage_error">Unable to read local data. Existing data has not been overwritten.</string>
+</resources>

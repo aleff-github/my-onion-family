@@ -1,0 +1,34 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="data_source">Dati di Tor Project Onionoo. Non in tempo reale.</string>
+    <string name="add_node_family">Aggiungi nodo o famiglia</string>
+    <string name="refresh">Aggiorna</string>
+    <string name="empty_nodes">Nessun nodo monitorato</string>
+    <string name="weight">Consensus weight: %1$s</string>
+    <string name="updated">Fonte aggiornata: %1$s</string>
+    <string name="flags">Flag: %1$s</string>
+    <string name="tor_version">Versione Tor: %1$s</string>
+    <string name="recommended">Versione raccomandata</string>
+    <string name="not_recommended">Versione non raccomandata</string>
+    <string name="unknown">Sconosciuto</string>
+    <string name="details">Dettagli</string>
+    <string name="hide_details">Nascondi dettagli</string>
+    <string name="remove_node">Rimuovi nodo</string>
+    <string name="node">Nodo</string>
+    <string name="family">Famiglia</string>
+    <string name="nickname_fingerprint">Nickname o fingerprint del relay pubblico</string>
+    <string name="search">Cerca</string>
+    <string name="family_preview">Membri della famiglia da importare</string>
+    <string name="preview_family">Anteprima famiglia</string>
+    <string name="add_node">Aggiungi nodo</string>
+    <string name="add_family">Aggiungi famiglia</string>
+    <string name="cancel">Annulla</string>
+    <string name="remove_confirmation">Interrompere il monitoraggio di %1$s su questo dispositivo?</string>
+    <string name="running">Attivo</string>
+    <string name="not_running">Non attivo</string>
+    <string name="invalid">Inserisci un nickname valido o un fingerprint completo.</string>
+    <string name="failed">Operazione non riuscita. I dati salvati sono invariati.</string>
+    <string name="no_results">Nessun relay pubblico corrispondente.</string>
+    <string name="truncated">Sono mostrati solo i primi risultati. Affina la ricerca.</string>
+    <string name="storage_error">Impossibile leggere i dati locali. I dati esistenti non sono stati sovrascritti.</string>
+</resources>
