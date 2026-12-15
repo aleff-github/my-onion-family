@@ -4,7 +4,7 @@
     <string name="add_node_family">Aggiungi nodo o famiglia</string>
     <string name="refresh">Aggiorna</string>
     <string name="empty_nodes">Nessun nodo monitorato</string>
-    <string name="weight">Consensus weight: %1$s</string>
+    <string name="weight">Peso nel consenso: %1$s</string>
     <string name="updated">Fonte aggiornata: %1$s</string>
     <string name="flags">Flag: %1$s</string>
     <string name="tor_version">Versione Tor: %1$s</string>
@@ -31,4 +31,7 @@
     <string name="no_results">Nessun relay pubblico corrispondente.</string>
     <string name="truncated">Sono mostrati solo i primi risultati. Affina la ricerca.</string>
     <string name="storage_error">Impossibile leggere i dati locali. I dati esistenti non sono stati sovrascritti.</string>
+    <string name="save_error">Impossibile salvare le modifiche. I dati salvati sono invariati.</string>
+    <string name="retry">Riprova</string>
+    <string name="stale_data">I dati della fonte risalgono a oltre 24 ore fa o la data è sconosciuta.</string>
 </resources>

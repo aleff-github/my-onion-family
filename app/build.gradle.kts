@@ -15,8 +15,10 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
+    testOptions { unitTests.isIncludeAndroidResources = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -39,4 +41,17 @@ dependencies {
     implementation(libs.okhttp)
     testImplementation(libs.junit)
     testImplementation(libs.mockwebserver)
+    testImplementation(libs.robolectric)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.junit)
 }
+
+apply(from = rootProject.file("gradle/verify-ui.gradle.kts"))
+
+val licenseAssets = tasks.register<Sync>("prepareLicenseAssets") {
+    from(rootProject.file("LICENSE")) { into("licenses") }
+    from(rootProject.file("third_party")) { into("licenses") }
+    into(layout.buildDirectory.dir("generated/licenseAssets"))
+}
+android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/licenseAssets"))
+tasks.named("preBuild") { dependsOn(licenseAssets) }

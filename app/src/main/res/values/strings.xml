@@ -32,4 +32,7 @@
     <string name="no_results">No matching public relays found.</string>
     <string name="truncated">Only the first results are shown. Refine the search.</string>
     <string name="storage_error">Unable to read local data. Existing data has not been overwritten.</string>
+    <string name="save_error">Unable to save changes. Previously saved data is unchanged.</string>
+    <string name="retry">Retry</string>
+    <string name="stale_data">Source data is over 24 hours old or its timestamp is unknown.</string>
 </resources>

@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-only
+Categories:
+  - Internet
+License: GPL-3.0-only
+AuthorName: My Onion Family contributors
+SourceCode: https://github.com/aleff-github/my-onion-family
+IssueTracker: https://github.com/aleff-github/my-onion-family/issues
+AutoName: My Onion Family
+Summary: Monitor public Tor relays and their mutual families
+Description: |-
+  Search public Tor relays, import a mutual family snapshot, and monitor
+  status and consensus weight using the public Onionoo API. No accounts,
+  ads or analytics. English and Italian interface. Data is delayed and
+  saved locally; requests go directly to Onionoo over HTTPS, not over Tor.
+RepoType: git
+Repo: https://github.com/aleff-github/my-onion-family.git
+# Add an immutable release tag and build recipe after device testing and signing review.
+AutoUpdateMode: None
+UpdateCheckMode: None

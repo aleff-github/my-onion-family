@@ -15,7 +15,6 @@ data class Relay(
     @SerialName("consensus_weight") val consensusWeight: Long? = null,
     val version: String? = null,
     @SerialName("or_addresses") val addresses: List<String> = emptyList(),
-    @SerialName("effective_family") val effectiveFamily: List<String>? = null,
     @SerialName("recommended_version") val recommendedVersion: Boolean? = null,
     val published: String? = null
 )
@@ -25,7 +24,8 @@ data class RelayResponse(
     val version: String,
     @SerialName("relays_published") val published: String? = null,
     val relays: List<Relay>,
-    @SerialName("relays_truncated") val truncated: Int = 0
+    @SerialName("relays_truncated") val truncated: Int = 0,
+    @SerialName("relays_skipped") val skipped: Int = 0
 )
 
 object RelayIdentity {
@@ -43,5 +43,15 @@ object RelayIdentity {
     }
 }
 
-fun mergeRelays(existing: List<Relay>, incoming: List<Relay>): List<Relay> =
-    (existing + incoming).associateBy { it.fingerprint }.values.toList()
+fun mergeRelays(existing: List<Relay>, incoming: List<Relay>): List<Relay> {
+    val merged = linkedMapOf<String, Relay>()
+    (existing + incoming).forEach { relay ->
+        val normalized = relay.copy(fingerprint = requireNotNull(RelayIdentity.fingerprint(relay.fingerprint)))
+        val previousTime = sourceInstant(merged[normalized.fingerprint]?.published)
+        val incomingTime = sourceInstant(normalized.published)
+        if (previousTime == null || (incomingTime != null && !previousTime.isAfter(incomingTime))) {
+            merged[normalized.fingerprint] = normalized
+        }
+    }
+    return merged.values.toList()
+}

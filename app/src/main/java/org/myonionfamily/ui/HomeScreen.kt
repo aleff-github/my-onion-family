@@ -9,21 +9,22 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.myonionfamily.R
 import org.myonionfamily.model.Relay
+import org.myonionfamily.model.isStale
+import org.myonionfamily.model.sourceInstant
 import java.text.NumberFormat
-import java.time.LocalDateTime
-import java.time.ZoneOffset
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 
 @Composable
 fun HomeScreen(model: HomeViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
+    val locale = LocalConfiguration.current.locales[0]
     var adding by rememberSaveable { mutableStateOf(false) }
     var family by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -44,6 +45,9 @@ fun HomeScreen(model: HomeViewModel) {
                 modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.refresh)) }
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (!adding) NoticeText(state.notice)
+            if (!state.storageReady && !state.busy) TextButton(onClick = model::retryStorage) {
+                Text(stringResource(R.string.retry))
+            }
             if (state.nodes.isEmpty() && !state.busy && state.storageReady) Text(stringResource(R.string.empty_nodes))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                 items(state.nodes, key = { it.fingerprint }) { relay ->
@@ -52,9 +56,11 @@ fun HomeScreen(model: HomeViewModel) {
                             Text(relay.nickname, style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(status(relay)))
                             Text(stringResource(R.string.weight, relay.consensusWeight?.let {
-                                NumberFormat.getIntegerInstance().format(it)
+                                NumberFormat.getIntegerInstance(locale).format(it)
                             } ?: stringResource(R.string.unknown)))
                             Text(stringResource(R.string.updated, timestamp(relay.published)), style = MaterialTheme.typography.bodySmall)
+                            if (isStale(relay.published)) Text(stringResource(R.string.stale_data),
+                                style = MaterialTheme.typography.bodySmall)
                             if (expanded == relay.fingerprint) {
                                 Text(relay.fingerprint)
                                 Text(stringResource(R.string.flags, relay.flags.joinToString().ifEmpty { stringResource(R.string.unknown) }))
@@ -133,11 +139,9 @@ private fun status(relay: Relay) = when (relay.running) {
 
 @Composable
 private fun timestamp(value: String?): String {
-    val formatted = runCatching {
-        LocalDateTime.parse(value, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ROOT))
-            .atOffset(ZoneOffset.UTC).atZoneSameInstant(ZoneId.systemDefault())
-            .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM))
-    }.getOrNull()
+    val locale = LocalConfiguration.current.locales[0]
+    val formatted = sourceInstant(value)?.atZone(ZoneId.systemDefault())
+        ?.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withLocale(locale))
     return formatted ?: stringResource(R.string.unknown)
 }
 
@@ -150,6 +154,7 @@ private fun NoticeText(notice: Notice) {
         Notice.EMPTY -> R.string.no_results
         Notice.TRUNCATED -> R.string.truncated
         Notice.STORAGE -> R.string.storage_error
+        Notice.SAVE_FAILED -> R.string.save_error
     }
     Text(stringResource(id), color = MaterialTheme.colorScheme.error)
 }

@@ -19,6 +19,13 @@ class RelayTest {
         val old = Relay(fp, "old")
         assertEquals(listOf(Relay(fp, "new")), mergeRelays(listOf(old), listOf(Relay(fp, "new"))))
     }
+    @Test fun duplicateImportsNormalizeIdentityAndKeepTheNewestSnapshot() {
+        val fresh = Relay("A".repeat(40), "Fresh", true, published = "2026-01-02 01:00:00")
+        val stale = fresh.copy(fingerprint = "a".repeat(40), nickname = "Old", published = "2026-01-01 01:00:00")
+        assertEquals(listOf(fresh), mergeRelays(listOf(fresh), listOf(stale)))
+        assertEquals(listOf(fresh), mergeRelays(listOf(stale), listOf(fresh)))
+        assertEquals(listOf(fresh), mergeRelays(listOf(fresh), listOf(stale.copy(published = null))))
+    }
     @Test fun searchHashesAndParses() {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setBody("""{"version":"8.3","relays_published":"2026-01-01 01:00:00","relays":[{"fingerprint":"$fp","nickname":"Test","running":true,"future_field":1}]}"""))

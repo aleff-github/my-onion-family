@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.myonionfamily.data
+
+import java.io.IOException
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.Assert.*
+import org.junit.Test
+import org.myonionfamily.data.local.RelayStorage
+import org.myonionfamily.data.remote.OnionooApi
+import org.myonionfamily.model.Relay
+
+class RelayRepositoryTest {
+    private val relay = Relay("A".repeat(40), "Test", true, consensusWeight = 123)
+    private class MemoryStore(var saved: List<Relay> = emptyList()) : RelayStorage {
+        var failLoad = false
+        var failSave = false
+        override fun load(): List<Relay> { if (failLoad) throw IOException(); return saved }
+        override fun save(nodes: List<Relay>) { if (failSave) throw IOException(); saved = nodes }
+    }
+    private fun repository(store: RelayStorage) = RelayRepository(store, OnionooApi(OkHttpClient()))
+
+    @Test fun familyImportDeduplicatesAndSurvivesRestartThenRemoval() {
+        val store = MemoryStore(listOf(relay))
+        val repo = repository(store)
+        repo.load()
+        assertEquals(1, repo.add(listOf(relay.copy(fingerprint = relay.fingerprint.lowercase()), relay)).size)
+        val restarted = repository(store)
+        assertEquals(listOf(relay), restarted.load())
+        assertTrue(restarted.remove(relay.copy(fingerprint = relay.fingerprint.lowercase())).isEmpty())
+        assertTrue(repository(store).load().isEmpty())
+    }
+
+    @Test fun failedSaveDoesNotChangeTheSnapshotOrDiskAndCanBeRetried() {
+        val store = MemoryStore(listOf(relay))
+        val repo = repository(store)
+        repo.load()
+        store.failSave = true
+        assertThrows(StorageException::class.java) { repo.remove(relay) }
+        assertEquals(listOf(relay), store.saved)
+        store.failSave = false
+        assertEquals(listOf(relay), repo.add(emptyList()))
+        assertTrue(repo.remove(relay).isEmpty())
+    }
+
+    @Test fun failedLoadCannotBeOverwrittenAndCanBeRetried() {
+        val store = MemoryStore(listOf(relay)).apply { failLoad = true }
+        val repo = repository(store)
+        assertThrows(StorageException::class.java) { repo.load() }
+        assertThrows(IllegalStateException::class.java) { repo.add(emptyList()) }
+        assertEquals(listOf(relay), store.saved)
+        store.failLoad = false
+        assertEquals(listOf(relay), repo.load())
+    }
+
+    @Test fun failureInLaterRefreshBatchPreservesTheEntireSnapshot() {
+        MockWebServer().use { server ->
+            val nodes = (1..51).map { relay.copy(fingerprint = it.toString(16).padStart(40, '0').uppercase()) }
+            val store = MemoryStore(nodes)
+            val repo = RelayRepository(store, OnionooApi(OkHttpClient(), server.url("/")))
+            repo.load()
+            server.enqueue(MockResponse().setBody("""{"version":"8.3","relays_published":"2026-01-01 01:00:00","relays":[]}"""))
+            server.enqueue(MockResponse().setResponseCode(503))
+            assertThrows(IOException::class.java) { repo.refresh() }
+            assertEquals(nodes, store.saved)
+            assertEquals(nodes, repo.add(emptyList()))
+        }
+    }
+}
