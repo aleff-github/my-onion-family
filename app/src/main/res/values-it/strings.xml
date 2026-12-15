@@ -4,10 +4,12 @@
     <string name="add_node_family">Aggiungi nodo o famiglia</string>
     <string name="refresh">Aggiorna</string>
     <string name="empty_nodes">Nessun nodo monitorato</string>
-    <string name="weight">Peso nel consenso: %1$s</string>
-    <string name="updated">Fonte aggiornata: %1$s</string>
-    <string name="flags">Flag: %1$s</string>
-    <string name="tor_version">Versione Tor: %1$s</string>
+    <string name="weight_label">Peso nel consenso</string>
+    <string name="updated_label">Ultimo aggiornamento</string>
+    <string name="flags_label">Flag</string>
+    <string name="version_label">Versione Tor</string>
+    <string name="fingerprint_label">Fingerprint</string>
+    <string name="addresses_label">Indirizzi del relay</string>
     <string name="recommended">Versione raccomandata</string>
     <string name="not_recommended">Versione non raccomandata</string>
     <string name="unknown">Sconosciuto</string>
@@ -16,7 +18,7 @@
     <string name="remove_node">Rimuovi nodo</string>
     <string name="node">Nodo</string>
     <string name="family">Famiglia</string>
-    <string name="nickname_fingerprint">Nickname o fingerprint del relay pubblico</string>
+    <string name="nickname_fingerprint">Nickname o fingerprint</string>
     <string name="search">Cerca</string>
     <string name="family_preview">Membri della famiglia da importare</string>
     <string name="preview_family">Anteprima famiglia</string>
@@ -34,4 +36,13 @@
     <string name="save_error">Impossibile salvare le modifiche. I dati salvati sono invariati.</string>
     <string name="retry">Riprova</string>
     <string name="stale_data">I dati della fonte risalgono a oltre 24 ore fa o la data è sconosciuta.</string>
+    <string name="stale_label">Dati meno recenti</string>
+    <string name="monitored_relays">I tuoi relay</string>
+    <string name="empty_description">Aggiungi un relay pubblico o importa la sua famiglia per iniziare il monitoraggio.</string>
+    <string name="loading">Caricamento…</string>
+    <string name="node_intro">Cerca un relay e selezionalo dai risultati.</string>
+    <string name="family_intro">Cerca un relay per visualizzare e importare la sua famiglia.</string>
+    <string name="search_hint">Solo relay Tor pubblici. Usa un nickname o un fingerprint completo.</string>
+    <string name="family_import_hint">Importa questi membri come istantanea. Puoi rimuovere i singoli nodi in qualsiasi momento.</string>
+    <string name="search_results">Scegli un relay</string>
 </resources>

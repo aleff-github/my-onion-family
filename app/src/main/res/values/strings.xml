@@ -5,10 +5,12 @@
     <string name="add_node_family">Add node or family</string>
     <string name="refresh">Refresh</string>
     <string name="empty_nodes">No monitored nodes</string>
-    <string name="weight">Consensus weight: %1$s</string>
-    <string name="updated">Source updated: %1$s</string>
-    <string name="flags">Flags: %1$s</string>
-    <string name="tor_version">Tor version: %1$s</string>
+    <string name="weight_label">Consensus weight</string>
+    <string name="updated_label">Last updated</string>
+    <string name="flags_label">Flags</string>
+    <string name="version_label">Tor version</string>
+    <string name="fingerprint_label">Fingerprint</string>
+    <string name="addresses_label">Relay addresses</string>
     <string name="recommended">Recommended version</string>
     <string name="not_recommended">Version not recommended</string>
     <string name="unknown">Unknown</string>
@@ -17,7 +19,7 @@
     <string name="remove_node">Remove node</string>
     <string name="node">Node</string>
     <string name="family">Family</string>
-    <string name="nickname_fingerprint">Public relay nickname or fingerprint</string>
+    <string name="nickname_fingerprint">Nickname or fingerprint</string>
     <string name="search">Search</string>
     <string name="family_preview">Family members to import</string>
     <string name="preview_family">Preview family</string>
@@ -35,4 +37,13 @@
     <string name="save_error">Unable to save changes. Previously saved data is unchanged.</string>
     <string name="retry">Retry</string>
     <string name="stale_data">Source data is over 24 hours old or its timestamp is unknown.</string>
+    <string name="stale_label">Older data</string>
+    <string name="monitored_relays">Your relays</string>
+    <string name="empty_description">Add a public relay or import its family to start monitoring.</string>
+    <string name="loading">Loading…</string>
+    <string name="node_intro">Find a relay and choose it from the search results.</string>
+    <string name="family_intro">Find a relay to preview and import its family.</string>
+    <string name="search_hint">Public Tor relays only. Use a nickname or a full fingerprint.</string>
+    <string name="family_import_hint">Import these members as a snapshot. You can remove individual nodes at any time.</string>
+    <string name="search_results">Choose a relay</string>
 </resources>
