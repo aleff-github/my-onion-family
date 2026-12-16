@@ -26,13 +26,13 @@ With a local Android device/emulator connected, run `./gradlew :app:connectedDeb
 
 ## Scope
 
-Search by nickname or complete fingerprint, select a public relay, optionally preview and import its mutual family, refresh or remove tracked relays. Families are imported as snapshots. Data is delayed and cached locally. Bridge support is not implemented. Version 0.2.0 adds a compact watchlist overview, relay sections and native interactive historical charts for bandwidth, uptime, consensus weight and selection probabilities. See [statistics, gestures, formulas and caching](docs/STATISTICS.md).
+Search by nickname or complete fingerprint, select a public relay, optionally preview and import its mutual family, refresh or remove tracked relays. Families are imported as snapshots. Data is delayed and cached locally. Bridge support is not implemented. Version 0.2.0 adds a compact watchlist overview, relay sections and native interactive historical charts for bandwidth, uptime, consensus weight and selection probabilities. See [statistics, gestures, formulas and caching](docs/STATISTICS.md). Version 0.3.0 adds [settings, optional background updates, notifications and local aliases](docs/SETTINGS.md). Automatic updates and notifications are off by default; all preferences remain local.
 
 Fingerprints are normalized before storage and merging. Failed or incomplete refreshes preserve the entire saved snapshot; a relay absent from a successful complete response becomes unknown. Older responses cannot replace newer saved data. Source data older than 24 hours (or without a timestamp) is visibly marked. Corrupt local storage is preserved and blocks writes; Retry attempts to load it again without resetting it.
 
 `.fdroid.yml` provides initial F-Droid metadata. A tagged, reviewed build recipe and release signing are still needed before submission.
 
-Local results for version 0.2.0: [monitoring review](docs/MONITORING_REVIEW.md).
+Local results for version 0.3.0: [settings and monitoring review](docs/SETTINGS_REVIEW.md). Earlier version 0.2.0: [historical monitoring review](docs/MONITORING_REVIEW.md).
 
 ## License
 

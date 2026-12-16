@@ -12,6 +12,8 @@ Description: |-
   status, bandwidth, uptime and weight history using the public Onionoo API. No accounts,
   ads or analytics. English and Italian interface. Data is delayed and
   saved locally; requests go directly to Onionoo over HTTPS, not over Tor.
+  Optional background updates and confirmed-change notifications, local aliases,
+  theme and language settings. Background activity is disabled by default.
 RepoType: git
 Repo: https://github.com/aleff-github/my-onion-family.git
 # Add an immutable release tag and build recipe after device testing and signing review.

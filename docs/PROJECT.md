@@ -26,7 +26,8 @@ Full GPLv3 license, SPDX headers, compatible dependencies, pinned versions, cont
 2. Implement Onionoo client, local storage and minimal UI.
 3. Test, document and package MVP.
 4. Historical monitoring in 0.2.0: summary, compact identifiable cards, accessible gestures, relay tabs, native Canvas charts, bounded persistent history cache and explicit data quality. See [STATISTICS.md](STATISTICS.md) for formulas and contract.
-5. Optional local notifications/Orbot support remain outside the current scope.
+5. Version 0.3.0 adds persisted settings, Android-managed background monitoring, confirmed-change notifications and local aliases. See [SETTINGS.md](SETTINGS.md).
+6. Orbot, node import/export and cache administration remain future work behind the documented transport/storage boundaries.
 
 API reference: https://metrics.torproject.org/onionoo.html
 
@@ -37,3 +38,11 @@ API reference: https://metrics.torproject.org/onionoo.html
 - Document aggregate formulas and distinguish unavailable, old, observed and estimated values.
 - Complete English/Italian resources and light/dark themes, without additional runtime dependencies.
 - Build, lint, test gestures and real Onionoo integration locally; publish changes to develop only.
+
+## Settings and monitoring acceptance criteria (0.3.0)
+- Home toolbar gear; Appearance, Monitoring, Notifications, Personalization and About categories.
+- Persist theme, language, automatic-refresh policy, interval, unmetered Wi-Fi choice, alert kinds/threshold, aliases, order and haptics locally with typed DataStore.
+- Use one unique WorkManager job, a shared hourly automatic throttle and a serialized foreground/background mutation path.
+- Compare fresh, strictly newer confirmed observations; persist checkpoints before posting; never infer offline from connection failures or absent data.
+- Expose actual app/license/privacy/contribution information, keep EN/IT resources complete, and show no unfinished feature controls.
+- Recheck dependency licenses, run all verification locally and publish develop only.
