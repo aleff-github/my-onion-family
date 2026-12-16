@@ -3,6 +3,7 @@ package org.myonionfamily.ui
 
 import android.text.format.Formatter
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -25,13 +26,17 @@ internal fun periodLabel(period: HistoryPeriod) = when (period) {
     HistoryPeriod.YEAR -> R.string.period_year; HistoryPeriod.FIVE_YEARS -> R.string.period_five_years
 }
 @Composable
-internal fun numberText(value: Double?): String = value?.let {
-    NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { maximumFractionDigits = 2 }.format(it)
-} ?: stringResource(R.string.unknown)
+internal fun numberText(value: Double?): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 } }
+    return value?.let(format::format) ?: stringResource(R.string.unknown)
+}
 @Composable
-internal fun percentText(value: Double?): String = value?.let {
-    NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0]).apply { maximumFractionDigits = 4 }.format(it)
-} ?: stringResource(R.string.unknown)
+internal fun percentText(value: Double?): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) { NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 4 } }
+    return value?.let(format::format) ?: stringResource(R.string.unknown)
+}
 @Composable
 internal fun bytesText(value: Double?): String = value?.let {
     if (it <= Long.MAX_VALUE.toDouble()) Formatter.formatShortFileSize(LocalContext.current, it.toLong())
@@ -48,9 +53,11 @@ internal fun metricText(value: Double?, metric: HistoryMetric): String = when {
     else -> numberText(value)
 }
 @Composable
-internal fun timeText(time: Instant?): String = time?.atZone(ZoneId.systemDefault())?.format(
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-        .withLocale(LocalConfiguration.current.locales[0])) ?: stringResource(R.string.unknown)
+internal fun timeText(time: Instant?): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale) }
+    return time?.atZone(ZoneId.systemDefault())?.format(format) ?: stringResource(R.string.unknown)
+}
 @Composable
 internal fun durationText(seconds: Long?): String = seconds?.let {
     stringResource(R.string.duration_value, numberText((it / 86400).toDouble()),

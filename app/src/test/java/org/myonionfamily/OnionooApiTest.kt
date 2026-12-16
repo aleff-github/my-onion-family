@@ -9,6 +9,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.*
 import org.junit.Rule
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.myonionfamily.data.remote.OnionooApi
@@ -22,7 +23,7 @@ class OnionooApiTest {
     private fun relay(id: String = fp) = """{"fingerprint":"$id","nickname":"Test","running":true}"""
     private fun response(nodes: String = relay(), extra: String = "") =
         """{"version":"8.3","relays_published":"$published","relays":[$nodes]$extra}"""
-    private fun withApi(block: (MockWebServer, OnionooApi) -> Unit) {
+    private fun withApi(block: suspend (MockWebServer, OnionooApi) -> Unit) = runBlocking {
         MockWebServer().use { server -> block(server, OnionooApi(
             OkHttpClient.Builder().callTimeout(2, TimeUnit.SECONDS).followRedirects(false).build(), server.url("/"))) }
     }
@@ -46,13 +47,13 @@ class OnionooApiTest {
         listOf(extended.replace(":100", ":-1"), extended.replace(":200", ":-1"),
             extended.replace("2026-01-01 00:00:00", "bad"), extended.replace(other.lowercase(), "bad")).forEach { invalid ->
             server.enqueue(MockResponse().setBody(response(invalid)))
-            assertThrows(IOException::class.java) { api.search(fp) }
+            assertSuspendThrows(IOException::class.java) { api.search(fp) }
         }
     }
 
     @Test fun invalidInputNeverMakesARequest() = withApi { server, api ->
         listOf("", "name with spaces", "a".repeat(39), "host:foo", "../details").forEach {
-            assertThrows(IllegalArgumentException::class.java) { api.search(it) }
+            assertSuspendThrows(IllegalArgumentException::class.java) { api.search(it) }
         }
         assertEquals(0, server.requestCount)
     }
@@ -72,27 +73,27 @@ class OnionooApiTest {
             response(extra = ",\"relays_skipped\":1"), response(extra = ",\"relays_truncated\":-1"))
         invalid.forEach { body ->
             server.enqueue(MockResponse().setBody(body))
-            assertThrows(IOException::class.java) { api.search("Test") }
+            assertSuspendThrows(IOException::class.java) { api.search("Test") }
         }
     }
 
     @Test fun failuresAndRedirectsAreNotTreatedAsRelayData() = withApi { server, api ->
         listOf(301, 400, 404, 429, 500, 503).forEach { code ->
             server.enqueue(MockResponse().setResponseCode(code).addHeader("Location", server.url("/elsewhere")))
-            assertThrows(IOException::class.java) { api.search(fp) }
+            assertSuspendThrows(IOException::class.java) { api.search(fp) }
         }
         assertEquals(6, server.requestCount)
     }
 
     @Test fun oversizedResponseIsRejected() = withApi { server, api ->
         server.enqueue(MockResponse().setBody(" ".repeat(4_194_305)))
-        assertThrows(IOException::class.java) { api.search(fp) }
+        assertSuspendThrows(IOException::class.java) { api.search(fp) }
     }
 
     @Test fun fullFingerprintLookupCannotReturnAnotherRelayOrPartialData() = withApi { server, api ->
         listOf(response(relay(other)), response(extra = ",\"relays_truncated\":1")).forEach { body ->
             server.enqueue(MockResponse().setBody(body))
-            assertThrows(IOException::class.java) { api.search(fp) }
+            assertSuspendThrows(IOException::class.java) { api.search(fp) }
         }
     }
 
@@ -108,13 +109,13 @@ class OnionooApiTest {
         assertEquals(1, api.family(Relay(fp, "Test")).size)
         listOf(response(relay(other)), response(extra = ",\"relays_truncated\":1")).forEach { body ->
             server.enqueue(MockResponse().setBody(body))
-            assertThrows(IOException::class.java) { api.family(Relay(fp, "Test")) }
+            assertSuspendThrows(IOException::class.java) { api.family(Relay(fp, "Test")) }
         }
     }
 
     @Test fun refreshRejectsTruncationInsteadOfClearingCachedMetrics() = withApi { server, api ->
         server.enqueue(MockResponse().setBody(response("", ",\"relays_truncated\":1")))
-        assertThrows(IOException::class.java) { api.refresh(listOf(Relay(fp, "Test", true))) }
+        assertSuspendThrows(IOException::class.java) { api.refresh(listOf(Relay(fp, "Test", true))) }; Unit
     }
 
     @Test fun refreshUsesHashedBatchesAndMissingRelaysBecomeUnknown() = withApi { server, api ->
@@ -135,7 +136,7 @@ class OnionooApiTest {
         assertEquals(listOf(saved), api.refresh(listOf(saved)))
     }
 
-    @Test fun conditionalHttpCachingReusesTheBodyOn304() {
+    @Test fun conditionalHttpCachingReusesTheBodyOn304() = runBlocking {
         Cache(folder.newFolder(), 1024 * 1024).use { cache ->
             MockWebServer().use { server ->
                 val api = OnionooApi(OkHttpClient.Builder().cache(cache).build(), server.url("/"))

@@ -113,6 +113,21 @@ class UiPresentationTest {
         SystemClock.sleep(350)
     }
 
+    private fun toggleSetting(label: String) {
+        // Android's accessibility bridge may expose the merged label/role as child nodes.
+        var node = reachable { it.text?.toString() == label }
+        while (!node.isCheckable) node = node.parent ?: throw AssertionError("Missing toggle state for $label")
+        assertTrue(node.isClickable)
+        assertTrue(node.isFocusable)
+        val checked = node.isChecked
+        val bounds = Rect().also(node::getBoundsInScreen)
+        assertTrue(bounds.height() >= 48 * instrumentation.targetContext.resources.displayMetrics.density)
+        clickNode(node)
+        var updated = awaitNode { it.text?.toString() == label }
+        while (!updated.isCheckable) updated = updated.parent ?: throw AssertionError("Missing updated state for $label")
+        assertEquals(!checked, updated.isChecked)
+    }
+
     private fun capture(name: String) {
         if (InstrumentationRegistry.getArguments().getString("screenshots") != "true") return
         instrumentation.waitForIdleSync()
@@ -370,14 +385,14 @@ class UiPresentationTest {
             } } }
             awaitNode { it.text?.toString() == activity.getString(R.string.settings) }
             capture("settings-light.png")
-            clickNode(reachable { it.contentDescription?.toString() == activity.getString(R.string.background_monitoring) })
+            toggleSetting(activity.getString(R.string.background_monitoring))
             assertTrue(preferences.value.background)
             click(activity.getString(R.string.frequency))
             click(activity.getString(R.string.frequency_hours, 12))
             assertEquals(12, preferences.value.frequencyHours)
-            clickNode(reachable { it.contentDescription?.toString() == activity.getString(R.string.wifi_only) })
+            toggleSetting(activity.getString(R.string.wifi_only))
             assertFalse(preferences.value.wifiOnly)
-            clickNode(reachable { it.contentDescription?.toString() == activity.getString(R.string.notify_offline) })
+            toggleSetting(activity.getString(R.string.notify_offline))
             assertEquals(setOf(AlertKind.OFFLINE), preferences.value.alerts)
             assertEquals(1, permissionRequests.get())
             click(activity.getString(R.string.aliases))
@@ -390,7 +405,7 @@ class UiPresentationTest {
             awaitNode { it.text?.toString() == "Home relay" }
             assertEquals("Home relay", preferences.value.aliases[sample.fingerprint])
             clickNode(awaitNode { it.contentDescription?.toString() == activity.getString(R.string.back) })
-            clickNode(reachable { it.contentDescription?.toString() == activity.getString(R.string.haptics) })
+            toggleSetting(activity.getString(R.string.haptics))
             assertFalse(preferences.value.haptics)
             click(activity.getString(R.string.privacy_policy))
             awaitNode { it.text?.toString() == activity.getString(R.string.privacy_text) }

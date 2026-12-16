@@ -130,20 +130,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val result = withContext(Dispatchers.IO) { services.api.family(relay) }
         mutable.value = mutable.value.copy(candidates = result, familyPreview = true)
     }
-    private suspend fun updateNodes(block: suspend () -> List<Relay>) {
-        val nodes = block()
-        mutable.value = mutable.value.copy(nodes = nodes)
-    }
     fun add(nodes: List<Relay>) = operation {
         require(nodes.all { it in mutable.value.candidates })
-        updateNodes { repository.add(nodes) }
+        repository.add(nodes)
         mutable.value = mutable.value.copy(candidates = emptyList(), familyPreview = false)
     }
     fun remove(relay: Relay) = operation {
-        updateNodes { repository.remove(relay) }
+        repository.remove(relay)
     }
     fun refresh() = operation {
-        updateNodes { repository.refresh(services.preferences.data.first(), automatic = false) }
+        repository.refresh(services.preferences.data.first(), automatic = false)
     }
 
     fun loadHistory(fingerprint: String, force: Boolean = false) {

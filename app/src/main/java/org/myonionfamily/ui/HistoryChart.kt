@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -85,7 +86,7 @@ internal fun HistoryChart(graph: GraphHistory, metric: HistoryMetric) {
                 Text(stringResource(R.string.next_sample))
             }
         }
-        Text(stringResource(R.string.sample_interval, numberText(graph.interval / 3600.0)),
+        Text(pluralStringResource(R.plurals.sample_interval, if (graph.interval == 3600L) 1 else 2, numberText(graph.interval / 3600.0)),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         SummaryValue(stringResource(R.string.stat_mean), metricText(summary.mean, metric))
         SummaryValue(stringResource(R.string.stat_peak), metricText(summary.peak, metric))

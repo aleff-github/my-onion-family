@@ -7,6 +7,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,8 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -155,14 +156,14 @@ internal fun alertLabel(kind: AlertKind) = when (kind) {
 }
 @Composable private fun ToggleSetting(title: Int, hint: Int?, checked: Boolean, enabled: Boolean, onChecked: (Boolean) -> Unit) {
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.fillMaxWidth().padding(Spacing.large), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.fillMaxWidth().toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChecked)
+            .padding(Spacing.large), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                 Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
                 if (hint != null) SettingsHint(hint)
             }
-            val label = stringResource(title)
-            Switch(checked, onChecked, enabled = enabled, modifier = Modifier.semantics { contentDescription = label })
+            Switch(checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp))
         }
     }
 }
@@ -180,9 +181,10 @@ internal fun alertLabel(kind: AlertKind) = when (kind) {
         }
     }
     if (open) AlertDialog(onDismissRequest = { open = false }, title = { Text(title) }, text = {
-        Column { choices.forEach { choice -> Row(Modifier.fillMaxWidth().clickable { onSelect(choice); open = false },
+        Column { choices.forEach { choice -> Row(Modifier.fillMaxWidth().selectable(selected = selected == choice, role = Role.RadioButton,
+            onClick = { onSelect(choice); open = false }),
             verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected == choice, onClick = { onSelect(choice); open = false })
+            RadioButton(selected == choice, onClick = null, modifier = Modifier.size(48.dp))
             Text(label(choice), Modifier.padding(Spacing.small))
         } } }
     }, confirmButton = {}, dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } })

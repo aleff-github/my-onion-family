@@ -34,7 +34,10 @@ import org.myonionfamily.model.*
 fun HomeScreen(model: HomeViewModel, initialRelay: String? = null) {
     val rawState by model.state.collectAsStateWithLifecycle()
     val preferences by model.preferences.collectAsStateWithLifecycle()
-    val state = rawState.copy(nodes = preferences.value.sort(rawState.nodes))
+    val sorted = remember(rawState.nodes, preferences.value.order, preferences.value.aliases) {
+        preferences.value.sort(rawState.nodes)
+    }
+    val state = rawState.copy(nodes = sorted)
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = settingsOpen) { settingsOpen = false }
     var adding by rememberSaveable { mutableStateOf(false) }

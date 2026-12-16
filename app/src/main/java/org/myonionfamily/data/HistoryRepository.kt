@@ -12,7 +12,7 @@ import org.myonionfamily.model.*
 /** Serializes loads and rechecks cache freshness inside the lock to coalesce duplicate requests. */
 class HistoryRepository(
     private val store: HistoryStorage,
-    private val fetch: (String, HistoryEndpoint, Boolean) -> HistorySnapshot,
+    private val fetch: suspend (String, HistoryEndpoint, Boolean) -> HistorySnapshot,
     private val now: () -> Long = System::currentTimeMillis
 ) {
     private val mutex = Mutex()
@@ -38,15 +38,19 @@ class HistoryRepository(
                 failed += endpoint; onUpdate(result()); continue
             }
             try {
-                val fresh = withContext(Dispatchers.IO) { fetch(fp, endpoint, force) }.also {
-                    it.validate(); require(it.fingerprint == fp && it.endpoint == endpoint)
+                val fresh = withContext(Dispatchers.IO) {
+                    fetch(fp, endpoint, force).also {
+                        it.validate(); require(it.fingerprint == fp && it.endpoint == endpoint)
+                    }
                 }
-                if (cached == null || !requireNotNull(sourceInstant(fresh.published)).isBefore(sourceInstant(cached.published))) {
-                    snapshots[endpoint] = fresh
-                    try { withContext(Dispatchers.IO) { store.save(fresh) } }
-                    catch (e: CancellationException) { throw e }
-                    catch (_: Exception) { storageFailure = true }
-                }
+                // Remember a successful revalidation even if the server returned an older source.
+                // Source freshness remains the original published time, never the fetch time.
+                val accepted = if (cached != null && requireNotNull(sourceInstant(fresh.published))
+                    .isBefore(sourceInstant(cached.published))) cached.copy(fetchedAt = now()) else fresh
+                snapshots[endpoint] = accepted
+                try { withContext(Dispatchers.IO) { store.save(accepted) } }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { storageFailure = true }
                 failedAt.remove(key)
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) {

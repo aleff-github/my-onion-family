@@ -33,9 +33,9 @@ class MonitorCoordinatorTest {
     }
     private class Gateway(var snapshot: Relay) : RelayGateway {
         var calls = 0; var fail = false
-        override fun search(query: String): RelayResponse = error("Unused")
-        override fun family(relay: Relay): List<Relay> = error("Unused")
-        override fun refresh(nodes: List<Relay>): List<Relay> { calls++; if (fail) throw IOException(); return nodes.map { snapshot.copy(fingerprint = it.fingerprint) } }
+        override suspend fun search(query: String): RelayResponse = error("Unused")
+        override suspend fun family(relay: Relay): List<Relay> = error("Unused")
+        override suspend fun refresh(nodes: List<Relay>): List<Relay> { calls++; if (fail) throw IOException(); return nodes.map { snapshot.copy(fingerprint = it.fingerprint) } }
     }
     @Test fun persistedCheckpointPreventsDuplicateAlertsAcrossRestarts() = runBlocking {
         val storage = Storage(listOf(old)); val ledger = Ledger(); val gateway = Gateway(old)
@@ -79,5 +79,31 @@ class MonitorCoordinatorTest {
         ledger.failOn = 2
         try { monitor.refresh(preferences, false); fail() } catch (_: IOException) { }
         assertEquals(0, posts); assertEquals(old, ledger.state.value.baseline[fp])
+    }
+
+    @Test fun cancellationReleasesTheLockAndDoesNotCommitOrNotify() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val storage = Storage(listOf(old))
+        val ledger = Ledger()
+        val gateway = object : RelayGateway {
+            override suspend fun search(query: String): RelayResponse = error("Unused")
+            override suspend fun family(relay: Relay): List<Relay> = error("Unused")
+            override suspend fun refresh(nodes: List<Relay>): List<Relay> {
+                started.complete(Unit)
+                awaitCancellation()
+            }
+        }
+        var posts = 0
+        val monitor = MonitorCoordinator(RelayRepository(storage, gateway), ledger, { _, _ -> posts++ }) { time }
+        val updating = launch { monitor.refresh(preferences, automatic = true) }
+        started.await()
+        withTimeout(2000) {
+            updating.cancelAndJoin()
+            assertEquals(listOf(old), storage.nodes)
+            assertTrue(monitor.remove(old).isEmpty())
+        }
+        assertEquals(0, posts)
+        assertEquals(MonitorOutcome.NEVER, ledger.state.value.outcome)
+        assertTrue(ledger.state.value.baseline.isEmpty())
     }
 }

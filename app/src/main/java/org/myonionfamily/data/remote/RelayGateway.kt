@@ -6,7 +6,7 @@ import org.myonionfamily.model.RelayResponse
 
 /** Transport boundary: proxy routing can be introduced without changing storage or monitor policy. */
 interface RelayGateway {
-    fun search(query: String): RelayResponse
-    fun family(relay: Relay): List<Relay>
-    fun refresh(nodes: List<Relay>): List<Relay>
+    suspend fun search(query: String): RelayResponse
+    suspend fun family(relay: Relay): List<Relay>
+    suspend fun refresh(nodes: List<Relay>): List<Relay>
 }

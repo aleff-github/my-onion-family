@@ -82,7 +82,10 @@
     <string name="history_consensus">Aggregated consensus observations</string>
     <string name="chart_description">%1$s. %2$s to %3$s. Observed samples: %4$d / %5$d.</string>
     <string name="chart_sample">%1$s: %2$s</string>
-    <string name="sample_interval">Sample interval: %1$s hours</string>
+    <plurals name="sample_interval">
+        <item quantity="one">Sample interval: %1$s hour</item>
+        <item quantity="other">Sample interval: %1$s hours</item>
+    </plurals>
     <string name="previous_sample">Previous sample</string>
     <string name="next_sample">Next sample</string>
     <string name="missing_sample">Missing observation</string>

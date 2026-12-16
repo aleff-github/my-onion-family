@@ -59,7 +59,18 @@ class MonitorPlatformTest {
         assertTrue(notice.extras.getString(Notification.EXTRA_BIG_TEXT)!!.contains("non è più attivo"))
         assertTrue(notice.extras.getString(Notification.EXTRA_BIG_TEXT)!!.contains("Fonte:"))
         assertNotNull(notice.contentIntent)
+        val intent = shadowOf(notice.contentIntent).savedIntent
+        assertEquals(MainActivity::class.java.name, intent.component!!.className)
+        assertEquals(relay.fingerprint, intent.getStringExtra(RELAY_EXTRA))
+        if (android.os.Build.VERSION.SDK_INT >= 31) assertTrue(notice.contentIntent.isImmutable)
         manager.cancelAll()
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            shadowOf(context).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            notifier.post(listOf(alert), prefs)
+            assertFalse(notifier.allowed())
+            assertTrue(shadowOf(manager).allNotifications.isEmpty())
+            shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        }
         manager.createNotificationChannel(android.app.NotificationChannel(RelayNotifier.CHANNEL, "Test", NotificationManager.IMPORTANCE_NONE))
         assertFalse(notifier.allowed())
         notifier.post(listOf(alert), prefs)

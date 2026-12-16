@@ -8,6 +8,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.myonionfamily.data.remote.OnionooApi
 import org.myonionfamily.model.*
@@ -16,7 +17,7 @@ class HistoryApiTest {
     private val fp = "A".repeat(40)
     private fun body(graph: String = """{"first":"2026-01-01 00:00:00","last":"2026-01-01 02:00:00","interval":3600,"factor":0,"values":[0,null,999]}""") =
         """{"version":"8.0","relays_published":"2026-01-01 03:00:00","relays":[{"fingerprint":"$fp","read_history":{"1_month":$graph}}]}"""
-    @Test fun historyUsesHashedLookupAllPeriodsAndConditionalRevalidation() {
+    @Test fun historyUsesHashedLookupAllPeriodsAndConditionalRevalidation() = runBlocking {
         MockWebServer().use { server ->
             val api = OnionooApi(OkHttpClient(), server.url("/"))
             HistoryEndpoint.entries.forEach { endpoint ->
@@ -33,7 +34,7 @@ class HistoryApiTest {
             }
         }
     }
-    @Test fun invalidTruncatedAndUnexpectedHistoryNeverBecomeAValidSnapshot() {
+    @Test fun invalidTruncatedAndUnexpectedHistoryNeverBecomeAValidSnapshot() = runBlocking {
         MockWebServer().use { server ->
             val api = OnionooApi(OkHttpClient(), server.url("/"))
             listOf("{", body().replace(fp, "B".repeat(40)), body().replace("8.0", "9.0"),
@@ -41,13 +42,13 @@ class HistoryApiTest {
                 body().replace("02:00:00", "03:00:00"), body().replace("\"factor\":0", "\"factor\":-1"),
                 " ".repeat(4_194_305)).forEach {
                 server.enqueue(MockResponse().setBody(it))
-                assertThrows(IOException::class.java) { api.history(fp, HistoryEndpoint.BANDWIDTH) }
+                assertSuspendThrows(IOException::class.java) { api.history(fp, HistoryEndpoint.BANDWIDTH) }
             }
             server.enqueue(MockResponse().setResponseCode(503))
-            assertThrows(IOException::class.java) { api.history(fp, HistoryEndpoint.UPTIME) }
+            assertSuspendThrows(IOException::class.java) { api.history(fp, HistoryEndpoint.UPTIME) }
         }
     }
-    @Test fun absentRelayIsMissingDataNotZero() {
+    @Test fun absentRelayIsMissingDataNotZero() = runBlocking {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setBody("""{"version":"8.0","relays_published":"2026-01-01 00:00:00","relays":[]}"""))
             val result = OnionooApi(OkHttpClient(), server.url("/")).history(fp, HistoryEndpoint.UPTIME)
@@ -56,7 +57,7 @@ class HistoryApiTest {
         }
     }
     /** Explicitly opt-in local integration check; never runs during the deterministic suite. */
-    @Test fun liveOnionooDetailsAndAllHistoryEndpoints() {
+    @Test fun liveOnionooDetailsAndAllHistoryEndpoints() = runBlocking {
         assumeTrue(System.getenv("ONIONOO_LIVE_TEST") == "1")
         val client = OkHttpClient.Builder().callTimeout(45, TimeUnit.SECONDS).followRedirects(false).build()
         try {

@@ -10,6 +10,9 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.myonionfamily.model.AppPreferences
+import org.myonionfamily.data.MAX_JSON_BYTES
+import org.myonionfamily.data.InvalidJsonException
+import org.myonionfamily.data.readBoundedJson
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -19,21 +22,14 @@ class JsonStoreSerializer<T>(override val defaultValue: T, private val serialize
     private val validate: (T) -> Unit = {}) : Serializer<T> {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     override suspend fun readFrom(input: InputStream): T = try {
-        val output = java.io.ByteArrayOutputStream()
-        val buffer = ByteArray(8192)
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) break
-            if (output.size() + count > 4_194_304) throw CorruptionException("Local settings too large")
-            output.write(buffer, 0, count)
-        }
-        json.decodeFromString(serializer, output.toString(Charsets.UTF_8.name())).also(validate)
-    } catch (e: SerializationException) { throw CorruptionException("Malformed local settings", e) }
+        json.decodeFromString(serializer, input.readBoundedJson()).also(validate)
+    } catch (e: InvalidJsonException) { throw CorruptionException("Invalid local settings document", e) }
+      catch (e: SerializationException) { throw CorruptionException("Malformed local settings", e) }
       catch (e: IllegalArgumentException) { throw CorruptionException("Invalid local settings", e) }
     override suspend fun writeTo(t: T, output: OutputStream) {
         validate(t)
         val bytes = json.encodeToString(serializer, t).encodeToByteArray()
-        require(bytes.size <= 4_194_304)
+        require(bytes.size <= MAX_JSON_BYTES)
         output.write(bytes)
     }
 }

@@ -49,6 +49,20 @@ class RelayStoreTest {
         assertEquals("{broken", file.readText())
     }
 
+    @Test fun oversizedAndInvalidMetadataCannotReplaceOrLoadSnapshots() {
+        val store = RelayStore(directory.root)
+        store.save(listOf(relay))
+        for (invalid in listOf(relay.copy(consensusWeight = -1), relay.copy(version = "x".repeat(129)),
+            relay.copy(flags = listOf("bad\nflag")), relay.copy(published = "invalid"))) {
+            assertThrows(IllegalArgumentException::class.java) { store.save(listOf(invalid)) }
+            assertEquals(listOf(relay), store.load())
+        }
+        val file = File(directory.root, "relays.json")
+        java.io.RandomAccessFile(file, "rw").use { it.setLength(MAX_JSON_BYTES + 1L) }
+        assertThrows(InvalidJsonException::class.java) { store.load() }
+        assertEquals(MAX_JSON_BYTES + 1L, file.length())
+    }
+
     @Test fun interruptedAtomicWriteKeepsThePreviousSnapshot() {
         val store = RelayStore(directory.root)
         store.save(listOf(relay))

@@ -11,7 +11,7 @@ import java.util.Locale
 private val sourceFormat = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss", Locale.ROOT)
     .withResolverStyle(ResolverStyle.STRICT)
 
-fun sourceInstant(value: String?): Instant? = value?.let {
+fun sourceInstant(value: String?): Instant? = value?.takeIf { it.length == 19 }?.let {
     runCatching { LocalDateTime.parse(it, sourceFormat).toInstant(ZoneOffset.UTC) }.getOrNull()
 }
 

@@ -14,6 +14,7 @@ import java.time.Instant
     fun validate() {
         require(attemptedAt >= 0 && succeededAt >= 0)
         require(baseline.all { (fp, relay) -> RelayIdentity.fingerprint(fp) == fp && relay.fingerprint == fp })
+        baseline.values.forEach(Relay::validate)
     }
 }
 data class RelayAlert(val relay: Relay, val kinds: Set<AlertKind>)

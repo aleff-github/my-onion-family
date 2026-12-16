@@ -3,10 +3,11 @@ package org.myonionfamily.data.local
 
 import android.util.AtomicFile
 import java.io.File
-import java.io.IOException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.myonionfamily.model.*
+import org.myonionfamily.data.MAX_JSON_BYTES
+import org.myonionfamily.data.readBoundedJson
 
 interface HistoryStorage {
     fun load(fingerprint: String, endpoint: HistoryEndpoint): HistorySnapshot?
@@ -23,18 +24,8 @@ class HistoryStore(directory: File) : HistoryStorage {
     override fun load(fingerprint: String, endpoint: HistoryEndpoint): HistorySnapshot? {
         val file = file(fingerprint, endpoint)
         if (!file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()) return null
-        val bytes = file.openRead().use { input ->
-            val output = java.io.ByteArrayOutputStream()
-            val buffer = ByteArray(8192)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                if (output.size() + count > 4_194_304) throw IOException("History cache too large")
-                output.write(buffer, 0, count)
-            }
-            output.toByteArray()
-        }
-        return json.decodeFromString<HistorySnapshot>(bytes.decodeToString()).also {
+        val text = file.openRead().use { it.readBoundedJson() }
+        return json.decodeFromString<HistorySnapshot>(text).also {
             it.validate()
             require(it.fingerprint == RelayIdentity.fingerprint(fingerprint) && it.endpoint == endpoint)
         }
@@ -42,7 +33,7 @@ class HistoryStore(directory: File) : HistoryStorage {
     override fun save(snapshot: HistorySnapshot) {
         snapshot.validate()
         val bytes = json.encodeToString(snapshot).encodeToByteArray()
-        require(bytes.size <= 4_194_304)
+        require(bytes.size <= MAX_JSON_BYTES)
         val file = file(snapshot.fingerprint, snapshot.endpoint)
         val stream = file.startWrite()
         try { stream.write(bytes); file.finishWrite(stream) }

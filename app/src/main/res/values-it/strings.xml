@@ -81,7 +81,11 @@
     <string name="history_consensus">Osservazioni aggregate del consenso</string>
     <string name="chart_description">%1$s. Da %2$s a %3$s. Campioni osservati: %4$d / %5$d.</string>
     <string name="chart_sample">%1$s: %2$s</string>
-    <string name="sample_interval">Intervallo dei campioni: %1$s ore</string>
+    <plurals name="sample_interval">
+        <item quantity="one">Intervallo dei campioni: %1$s ora</item>
+        <item quantity="many">Intervallo dei campioni: %1$s ore</item>
+        <item quantity="other">Intervallo dei campioni: %1$s ore</item>
+    </plurals>
     <string name="previous_sample">Campione precedente</string>
     <string name="next_sample">Campione successivo</string>
     <string name="missing_sample">Osservazione mancante</string>

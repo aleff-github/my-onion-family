@@ -53,12 +53,26 @@ data class SeriesSummary(val mean: Double?, val peak: Double?, val changePercent
     val trafficBytes: Double?, val coverage: Double, val observed: Int, val total: Int)
 
 fun summarize(graph: GraphHistory, bandwidth: Boolean = false): SeriesSummary {
-    val known = graph.points().mapNotNull { it.value }
-    val change = if (known.size >= 2 && known.first() != 0.0)
-        ((known.last() - known.first()) / known.first() * 100).takeIf { it.isFinite() } else null
-    return SeriesSummary(known.takeIf { it.isNotEmpty() }?.average()?.takeIf { it.isFinite() }, known.maxOrNull(), change,
-        if (bandwidth && known.isNotEmpty()) (known.sum() * graph.interval).takeIf { it.isFinite() } else null,
-        known.size.toDouble() / graph.values.size, known.size, graph.values.size)
+    graph.validate()
+    var observed = 0
+    var first = 0.0
+    var last = 0.0
+    var sum = 0.0
+    var peak = 0.0
+    for (raw in graph.values) {
+        if (raw == null) continue
+        val value = raw * graph.factor
+        if (observed++ == 0) first = value
+        last = value
+        sum += value
+        peak = maxOf(peak, value)
+    }
+    val change = if (observed >= 2 && first != 0.0)
+        ((last - first) / first * 100).takeIf { it.isFinite() } else null
+    return SeriesSummary(if (observed > 0) (sum / observed).takeIf { it.isFinite() } else null,
+        peak.takeIf { observed > 0 }, change,
+        if (bandwidth && observed > 0) (sum * graph.interval).takeIf { it.isFinite() } else null,
+        observed.toDouble() / graph.values.size, observed, graph.values.size)
 }
 
 @Serializable

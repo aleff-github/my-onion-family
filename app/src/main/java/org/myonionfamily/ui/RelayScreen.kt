@@ -112,9 +112,10 @@ private fun RelayOverview(relay: Relay, history: HistoryState) {
         item { SummaryValue(stringResource(R.string.uptime_session), durationText(relay.sessionUptimeSeconds())) }
         item {
             val graph = history.result.snapshots[HistoryEndpoint.UPTIME]?.graph(HistoryMetric.UPTIME, HistoryPeriod.MONTH)
-            SummaryValue(stringResource(R.string.uptime_month), percentText(graph?.let { summarize(it).mean }))
+            val summary = remember(graph) { graph?.let { summarize(it) } }
+            SummaryValue(stringResource(R.string.uptime_month), percentText(summary?.mean))
             if (graph != null) {
-                Text(stringResource(R.string.coverage_value, percentText(summarize(graph).coverage)),
+                Text(stringResource(R.string.coverage_value, percentText(summary?.coverage)),
                     style = MaterialTheme.typography.bodySmall)
                 if (graph.isOld() || isStale(history.result.snapshots[HistoryEndpoint.UPTIME]?.published))
                     Text(stringResource(R.string.history_old), style = MaterialTheme.typography.bodySmall)

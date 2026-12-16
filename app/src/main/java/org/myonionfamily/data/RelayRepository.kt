@@ -19,20 +19,19 @@ class RelayRepository(private val store: RelayStorage, private val api: RelayGat
         mergeRelays(emptyList(), store.load()).also { nodes = it; loaded = true }
     }
 
-    fun search(query: String) = api.search(query)
-    fun family(relay: Relay) = api.family(relay)
     fun add(incoming: List<Relay>) = persist(mergeRelays(nodes, incoming))
     fun remove(relay: Relay) = persist(nodes.filterNot {
         it.fingerprint == RelayIdentity.fingerprint(relay.fingerprint)
     })
 
-    fun refresh(): List<Relay> {
+    suspend fun refresh(): List<Relay> {
         check(loaded)
         return persist(api.refresh(nodes))
     }
 
     private fun persist(updated: List<Relay>): List<Relay> {
         check(loaded) { "Load storage before modifying it" }
+        if (updated == nodes) return nodes
         return storage { store.save(updated); nodes = updated; nodes }
     }
 

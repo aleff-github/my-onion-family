@@ -20,7 +20,7 @@ class HistoryRepositoryTest {
     }
     @Test fun concurrentAndRepeatedLoadsSharePersistedFreshCache() = runBlocking {
         val store = Store(); var requests = 0
-        val fetch = { _: String, endpoint: HistoryEndpoint, _: Boolean -> requests++; snapshot(endpoint) }
+        val fetch: suspend (String, HistoryEndpoint, Boolean) -> HistorySnapshot = { _: String, endpoint: HistoryEndpoint, _: Boolean -> requests++; snapshot(endpoint) }
         val repository = HistoryRepository(store, fetch) { time }
         coroutineScope { (1..5).map { async { repository.load(fp) } }.awaitAll() }
         assertEquals(3, requests)
@@ -52,9 +52,14 @@ class HistoryRepositoryTest {
     }
     @Test fun olderSourceCannotReplaceNewerPersistedHistory() = runBlocking {
         val store = Store(); HistoryEndpoint.entries.forEach { store.save(snapshot(it)) }
-        val result = HistoryRepository(store, { _, e, _ -> snapshot(e).copy(published = "2025-01-01 00:00:00") })
-            .load(fp, force = true)
+        var requests = 0
+        time += 3_600_000
+        val repository = HistoryRepository(store, { _, e, _ -> requests++; snapshot(e).copy(published = "2025-01-01 00:00:00") }) { time }
+        val result = repository.load(fp, force = true)
         assertTrue(result.snapshots.values.all { it.published == "2026-01-01 00:00:00" })
+        repeat(5) { repository.load(fp) }
+        assertEquals(3, requests)
+        assertTrue(store.data.values.all { it.fetchedAt == time })
     }
     @Test fun cancellationIsNotReportedAsNetworkFailure() = runBlocking {
         val repository = HistoryRepository(Store(), { _, _, _ -> throw CancellationException() })
