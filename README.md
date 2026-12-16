@@ -34,6 +34,8 @@ Fingerprints are normalized before storage and merging. Failed or incomplete ref
 
 Local results for version 0.3.0: [settings and monitoring review](docs/SETTINGS_REVIEW.md). Earlier version 0.2.0: [historical monitoring review](docs/MONITORING_REVIEW.md).
 
+The dedicated [refactor/security review](REFACTOR_SECURITY_REVIEW.md) documents hardening, measurements, local verification and remaining toolchain advisories. Gradle verifies resolved dependency and metadata SHA-256 checksums against `gradle/verification-metadata.xml`; review new or changed hashes against their upstream source before updating that file. Do not disable verification to bypass a mismatch. The current pins cover the locally resolved Linux build; another platform may require reviewed platform-specific artifacts.
+
 ## License
 
 GPL-3.0-only. See LICENSE. Dependencies retain their own licenses; the runtime inventory and bundled notices are in [third_party/README.md](third_party/README.md) and are packaged in APK assets. See docs/PROJECT.md, PRIVACY.md and TRANSLATING.md.
