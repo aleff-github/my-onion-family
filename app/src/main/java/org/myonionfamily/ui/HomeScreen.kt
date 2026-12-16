@@ -6,16 +6,15 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.automirrored.outlined.List
@@ -32,15 +31,19 @@ import org.myonionfamily.R
 import org.myonionfamily.model.*
 
 @Composable
-fun HomeScreen(model: HomeViewModel) {
-    val state by model.state.collectAsStateWithLifecycle()
+fun HomeScreen(model: HomeViewModel, initialRelay: String? = null) {
+    val rawState by model.state.collectAsStateWithLifecycle()
+    val preferences by model.preferences.collectAsStateWithLifecycle()
+    val state = rawState.copy(nodes = preferences.value.sort(rawState.nodes))
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = settingsOpen) { settingsOpen = false }
     var adding by rememberSaveable { mutableStateOf(false) }
     var family by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var removing by remember { mutableStateOf<Relay?>(null) }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable { mutableStateOf(initialRelay) }
     val history by model.history.collectAsStateWithLifecycle()
     val selectedIndex = state.nodes.indexOfFirst { it.fingerprint == selected }
     LaunchedEffect(selected, selectedIndex >= 0) {
@@ -48,12 +51,13 @@ fun HomeScreen(model: HomeViewModel) {
         else if (selectedIndex >= 0) model.loadHistory(requireNotNull(selected))
     }
     BackHandler(enabled = selectedIndex >= 0) { selected = null }
+    if (settingsOpen) { SettingsScreen(model, onBack = { settingsOpen = false }); return }
     if (selectedIndex >= 0) {
         RelayScreen(state.nodes, selectedIndex,
             if (history.fingerprint == selected) history else HistoryState(loading = true), initialTab = 1,
             onBack = { selected = null }, onSelect = { selected = it.fingerprint },
             onRefresh = { model.refresh(); selected?.let { model.loadHistory(it, force = true) } },
-            detailsBusy = state.busy, notice = state.notice)
+            detailsBusy = state.busy, notice = state.notice, aliases = preferences.value.aliases)
         return
     }
     HomeContent(
@@ -61,7 +65,8 @@ fun HomeScreen(model: HomeViewModel) {
         onAdd = { model.clearSearch(); query = ""; family = false; adding = true },
         onRefresh = model::refresh, onRetry = model::retryStorage,
         onToggleDetails = { expanded = if (expanded == it.fingerprint) null else it.fingerprint },
-        onRemove = { removing = it }, onStatistics = { selected = it.fingerprint }
+        onRemove = { removing = it }, onStatistics = { selected = it.fingerprint },
+        onSettings = { settingsOpen = true }, aliases = preferences.value.aliases
     )
     if (adding) {
         AddRelayDialog(
@@ -104,16 +109,20 @@ internal fun HomeContent(
     onRetry: () -> Unit,
     onToggleDetails: (Relay) -> Unit,
     onRemove: (Relay) -> Unit,
-    onStatistics: (Relay) -> Unit = {}
+    onStatistics: (Relay) -> Unit = {},
+    onSettings: () -> Unit = {}, aliases: Map<String, String> = emptyMap()
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberAppHaptic()
     val refresh = {
         if (!state.busy && state.storageReady && state.nodes.isNotEmpty()) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            haptic()
             onRefresh()
         }
     }
-    Scaffold(containerColor = MaterialTheme.colorScheme.background, bottomBar = {
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
+        TopAppBar(title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge) },
+            actions = { IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, stringResource(R.string.settings)) } })
+    }, bottomBar = {
         Surface(tonalElevation = 2.dp) {
             Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
                 Button(onClick = onAdd, enabled = !state.busy && state.storageReady,
@@ -135,7 +144,6 @@ internal fun HomeContent(
             ) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
                         Text(stringResource(R.string.data_source), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -165,7 +173,7 @@ internal fun HomeContent(
                         onRemove = { onRemove(relay) }, modifier = Modifier.animateItem()) {
                         RelayCard(relay, expanded == relay.fingerprint, state.busy,
                             onToggleDetails = { onToggleDetails(relay) }, onRemove = { onRemove(relay) },
-                            identity = identityPrefix(relay, state.nodes), onStatistics = { onStatistics(relay) })
+                            identity = identityPrefix(relay, state.nodes), displayName = aliases[relay.fingerprint] ?: relay.nickname, onStatistics = { onStatistics(relay) })
                     }
                 }
             }
@@ -211,7 +219,7 @@ private fun RelaySummary(nodes: List<Relay>) {
 private fun RelaySwipeActions(enabled: Boolean, onStatistics: () -> Unit, onRemove: () -> Unit,
     modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val threshold = with(LocalDensity.current) { 72.dp.toPx() }
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberAppHaptic()
     val statistics by rememberUpdatedState(onStatistics)
     val remove by rememberUpdatedState(onRemove)
     var drag by remember { mutableFloatStateOf(0f) }
@@ -220,7 +228,7 @@ private fun RelaySwipeActions(enabled: Boolean, onStatistics: () -> Unit, onRemo
         if (enabled) detectHorizontalDragGestures(onDragStart = { drag = 0f }, onDragCancel = { drag = 0f },
             onDragEnd = {
                 if (drag >= threshold || drag <= -threshold) {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    haptic()
                     if (drag > 0) statistics() else remove()
                 }
                 drag = 0f

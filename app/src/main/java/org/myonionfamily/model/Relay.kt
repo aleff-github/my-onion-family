@@ -11,7 +11,7 @@ data class Relay(
     val fingerprint: String,
     val nickname: String,
     val running: Boolean? = null,
-    val flags: List<String> = emptyList(),
+    val flags: List<String>? = null,
     @SerialName("consensus_weight") val consensusWeight: Long? = null,
     val version: String? = null,
     @SerialName("or_addresses") val addresses: List<String> = emptyList(),

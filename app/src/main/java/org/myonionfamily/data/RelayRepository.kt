@@ -2,7 +2,7 @@
 package org.myonionfamily.data
 
 import org.myonionfamily.data.local.RelayStorage
-import org.myonionfamily.data.remote.OnionooApi
+import org.myonionfamily.data.remote.RelayGateway
 import org.myonionfamily.model.Relay
 import org.myonionfamily.model.RelayIdentity
 import org.myonionfamily.model.mergeRelays
@@ -11,7 +11,7 @@ import java.io.IOException
 class StorageException(cause: Exception) : IOException("Local storage unavailable", cause)
 
 /** Called serially on an IO dispatcher. Publish a new snapshot only after a successful save. */
-class RelayRepository(private val store: RelayStorage, private val api: OnionooApi) {
+class RelayRepository(private val store: RelayStorage, private val api: RelayGateway) {
     private var nodes: List<Relay> = emptyList()
     private var loaded = false
 

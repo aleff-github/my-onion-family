@@ -13,11 +13,12 @@ android {
         applicationId = "org.myonionfamily"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    buildFeatures { compose = true }
+    bundle { language { enableSplit = false } }
+    buildFeatures { compose = true; buildConfig = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -31,6 +32,9 @@ android {
 kotlin { jvmToolchain(17) }
 
 dependencies {
+    implementation(libs.work.runtime)
+    implementation(libs.datastore)
+    testImplementation(libs.work.testing)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.compose.ui)

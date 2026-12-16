@@ -17,13 +17,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import android.content.ClipData
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -36,21 +34,21 @@ import org.myonionfamily.model.*
 @Composable
 internal fun RelayScreen(nodes: List<Relay>, index: Int, history: HistoryState, initialTab: Int,
     onBack: () -> Unit, onSelect: (Relay) -> Unit, onRefresh: () -> Unit,
-    detailsBusy: Boolean = false, notice: Notice = Notice.NONE) {
+    detailsBusy: Boolean = false, notice: Notice = Notice.NONE, aliases: Map<String, String> = emptyMap()) {
     val relay = nodes[index]
     val pager = rememberPagerState(initialPage = initialTab) { 3 }
     val scope = rememberCoroutineScope()
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberAppHaptic()
     val threshold = with(LocalDensity.current) { 72.dp.toPx() }
     val select: (Int) -> Unit = { target ->
         if (target in nodes.indices) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            haptic()
             onSelect(nodes[target])
         }
     }
     val currentSelect by rememberUpdatedState(select)
     Scaffold(topBar = {
-        TopAppBar(title = { Text(relay.nickname, style = MaterialTheme.typography.titleLarge) },
+        TopAppBar(title = { Text(aliases[relay.fingerprint] ?: relay.nickname, style = MaterialTheme.typography.titleLarge) },
             navigationIcon = { IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
             } }, actions = { IconButton(onClick = onRefresh, enabled = !history.loading && !detailsBusy) {
@@ -198,6 +196,7 @@ private fun RelayInformation(relay: Relay) {
         item { OutlinedButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(clipboardLabel, relay.fingerprint))); copied = true } }) {
             Text(stringResource(if (copied) R.string.fingerprint_copied else R.string.copy_fingerprint))
         } }
+        item { SummaryValue(stringResource(R.string.nickname_label), relay.nickname) }
         item { RelayDetails(relay) }
         item { InfoBadge(stringResource(when (relay.measured) {
             true -> R.string.weight_measured; false -> R.string.weight_unmeasured; null -> R.string.unknown

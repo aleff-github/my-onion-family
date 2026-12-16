@@ -23,6 +23,9 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.myonionfamily.model.*
 import org.myonionfamily.ui.RelayScreen
+import org.myonionfamily.ui.SettingsContent
+import org.myonionfamily.monitor.inLanguage
+import kotlinx.coroutines.flow.first
 import org.myonionfamily.ui.HistoryState
 import org.myonionfamily.data.HistoryResult
 import org.myonionfamily.ui.AddRelayDialog
@@ -328,4 +331,76 @@ class UiPresentationTest {
             activity.finish()
         } }
     }
+
+    @Test fun settingsPersistThemeAndLanguageAcrossActivityRestart() {
+        val services = (instrumentation.targetContext.applicationContext as OnionApplication).services
+        val original = kotlinx.coroutines.runBlocking { services.preferences.data.first() }
+        kotlinx.coroutines.runBlocking { services.preferences.updateData { AppPreferences() } }
+        var activity = launch()
+        try {
+            clickNode(awaitNode { it.contentDescription?.toString() == activity.getString(R.string.settings) })
+            click(activity.getString(R.string.theme))
+            click(activity.getString(R.string.theme_dark))
+            kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeout(5_000) { services.preferences.data.first { it.theme == AppTheme.DARK } } }
+            click(activity.getString(R.string.language))
+            click(activity.getString(R.string.language_italian))
+            val italian = activity.inLanguage(AppLanguage.ITALIAN)
+            awaitNode { it.text?.toString() == italian.getString(R.string.settings) }
+            instrumentation.runOnMainSync { activity.finish() }
+            activity = launch()
+            clickNode(awaitNode { it.contentDescription?.toString() == italian.getString(R.string.settings) })
+            awaitNode { it.text?.toString() == italian.getString(R.string.theme_dark) }
+            awaitNode { it.text?.toString() == italian.getString(R.string.language_italian) }
+            capture("settings-dark-italian.png")
+        } finally {
+            kotlinx.coroutines.runBlocking { services.preferences.updateData { original } }
+            instrumentation.runOnMainSync { activity.finish() }
+        }
+    }
+
+    @Test fun settingsControlsAliasesPrivacyAndLicenseDocumentsAreReachable() {
+        val activity = launch()
+        val preferences = mutableStateOf(AppPreferences())
+        val permissionRequests = AtomicInteger()
+        try {
+            instrumentation.runOnMainSync { activity.setContent { MyOnionFamilyTheme {
+                SettingsContent(preferences.value, true, false, false, nodes, MonitorLedger(), false,
+                    onBack = {}, onChange = { change -> preferences.value = change(preferences.value) }, onRetry = {},
+                    onPermission = { permissionRequests.incrementAndGet() }, onSystemNotifications = {})
+            } } }
+            awaitNode { it.text?.toString() == activity.getString(R.string.settings) }
+            capture("settings-light.png")
+            clickNode(reachable { it.contentDescription?.toString() == activity.getString(R.string.background_monitoring) })
+            assertTrue(preferences.value.background)
+            click(activity.getString(R.string.frequency))
+            click(activity.getString(R.string.frequency_hours, 12))
+            assertEquals(12, preferences.value.frequencyHours)
+            clickNode(reachable { it.contentDescription?.toString() == activity.getString(R.string.wifi_only) })
+            assertFalse(preferences.value.wifiOnly)
+            clickNode(reachable { it.contentDescription?.toString() == activity.getString(R.string.notify_offline) })
+            assertEquals(setOf(AlertKind.OFFLINE), preferences.value.alerts)
+            assertEquals(1, permissionRequests.get())
+            click(activity.getString(R.string.aliases))
+            clickNode(awaitNode { it.contentDescription?.toString() == activity.getString(R.string.edit_alias, sample.nickname) })
+            val editor = awaitNode { it.isEditable }
+            assertTrue(editor.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, android.os.Bundle().apply {
+                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "Home relay")
+            }))
+            click(activity.getString(R.string.save))
+            awaitNode { it.text?.toString() == "Home relay" }
+            assertEquals("Home relay", preferences.value.aliases[sample.fingerprint])
+            clickNode(awaitNode { it.contentDescription?.toString() == activity.getString(R.string.back) })
+            clickNode(reachable { it.contentDescription?.toString() == activity.getString(R.string.haptics) })
+            assertFalse(preferences.value.haptics)
+            click(activity.getString(R.string.privacy_policy))
+            awaitNode { it.text?.toString() == activity.getString(R.string.privacy_text) }
+            clickNode(awaitNode { it.contentDescription?.toString() == activity.getString(R.string.back) })
+            click(activity.getString(R.string.gpl_license))
+            awaitNode { it.text?.toString()?.contains("GNU GENERAL PUBLIC LICENSE") == true }
+            clickNode(awaitNode { it.contentDescription?.toString() == activity.getString(R.string.back) })
+            click(activity.getString(R.string.dependency_licenses))
+            awaitNode { it.text?.toString()?.contains("Third-party software notices") == true }
+        } finally { instrumentation.runOnMainSync { activity.finish() } }
+    }
+
 }

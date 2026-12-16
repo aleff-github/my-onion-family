@@ -11,15 +11,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.myonionfamily.data.local.RelayStore
-import org.myonionfamily.data.RelayRepository
 import org.myonionfamily.data.StorageException
-import org.myonionfamily.data.HistoryRepository
 import org.myonionfamily.data.HistoryResult
-import org.myonionfamily.data.local.HistoryStore
-import org.myonionfamily.data.remote.OnionooApi
-import org.myonionfamily.data.remote.onionooClient
 import org.myonionfamily.model.*
+import org.myonionfamily.monitor.onUnmeteredWifi
+import kotlinx.coroutines.flow.first
 
 enum class Notice { NONE, INVALID, FAILED, EMPTY, TRUNCATED, STORAGE, SAVE_FAILED }
 data class HomeState(
@@ -35,15 +31,59 @@ data class HistoryState(val fingerprint: String? = null, val loading: Boolean = 
     val result: HistoryResult = HistoryResult())
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
-    private val client = onionooClient(application.cacheDir)
-    private val repository = RelayRepository(RelayStore(application.noBackupFilesDir), OnionooApi(client))
-    private val historyRepository = HistoryRepository(HistoryStore(application.noBackupFilesDir), OnionooApi(client)::history)
+    private val services = (application as org.myonionfamily.OnionApplication).services
+    private val repository = services.monitor
+    private val historyRepository = services.history
+    val preferences = services.settings
+    private val savingError = MutableStateFlow(false)
+    val preferencesError = savingError.asStateFlow()
+    private val monitorMutable = MutableStateFlow(MonitorLedger())
+    val monitorStatus = monitorMutable.asStateFlow()
+    val monitorStorageFault = repository.storageFault
+    private val monitorReadFailed = MutableStateFlow(false)
+    val monitorReadError = monitorReadFailed.asStateFlow()
+    private var opening = false
     private val historyMutable = MutableStateFlow(HistoryState())
     val history = historyMutable.asStateFlow()
     private var historyJob: Job? = null
     private val mutable = MutableStateFlow(HomeState())
     val state = mutable.asStateFlow()
-    init { load() }
+    init {
+        load()
+        viewModelScope.launch {
+            repository.nodes.collect { nodes -> if (nodes != null) mutable.value = mutable.value.copy(nodes = nodes, storageReady = true) }
+        }
+        viewModelScope.launch {
+            try { repository.status.collect { monitorMutable.value = it } }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { monitorReadFailed.value = true }
+        }
+    }
+    fun updatePreferences(change: (AppPreferences) -> AppPreferences) {
+        if (!preferences.value.ready) return
+        viewModelScope.launch {
+            savingError.value = false
+            try { services.preferences.updateData { change(it).also(AppPreferences::validate) } }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { savingError.value = true }
+        }
+    }
+    fun retryPreferences() { savingError.value = false; services.retryPreferences() }
+    fun notificationsAllowed() = services.notifier.allowed()
+    fun onForeground() {
+        if (opening) return
+        opening = true
+        viewModelScope.launch {
+            try {
+                val settings = services.preferences.data.first()
+                if (settings.refreshOnOpen && (!settings.wifiOnly || getApplication<Application>().onUnmeteredWifi())) {
+                    repository.refresh(settings, automatic = true)
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { mutable.value = mutable.value.copy(notice = Notice.FAILED) }
+            finally { opening = false }
+        }
+    }
 
     fun retryStorage() {
         if (!mutable.value.busy && !mutable.value.storageReady) load()
@@ -53,8 +93,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         mutable.value = mutable.value.copy(busy = true, notice = Notice.NONE)
         viewModelScope.launch {
             try {
-                val nodes = withContext(Dispatchers.IO) { repository.load() }
-                mutable.value = HomeState(nodes = nodes, busy = false, storageReady = true)
+                val nodes = repository.load()
+                mutable.value = HomeState(nodes = repository.nodes.value ?: nodes, busy = false, storageReady = true)
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { mutable.value = HomeState(busy = false, notice = Notice.STORAGE) }
         }
@@ -80,18 +120,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             mutable.value = mutable.value.copy(notice = Notice.INVALID); return
         }
         operation {
-            val result = withContext(Dispatchers.IO) { repository.search(query) }
+            val result = withContext(Dispatchers.IO) { services.api.search(query) }
             mutable.value = mutable.value.copy(candidates = result.relays,
                 notice = if (result.relays.isEmpty()) Notice.EMPTY else if (result.truncated > 0) Notice.TRUNCATED else Notice.NONE)
         }
     }
     fun previewFamily(relay: Relay) = operation {
         require(relay in mutable.value.candidates && !mutable.value.familyPreview)
-        val result = withContext(Dispatchers.IO) { repository.family(relay) }
+        val result = withContext(Dispatchers.IO) { services.api.family(relay) }
         mutable.value = mutable.value.copy(candidates = result, familyPreview = true)
     }
-    private suspend fun updateNodes(block: () -> List<Relay>) {
-        val nodes = withContext(Dispatchers.IO) { block() }
+    private suspend fun updateNodes(block: suspend () -> List<Relay>) {
+        val nodes = block()
         mutable.value = mutable.value.copy(nodes = nodes)
     }
     fun add(nodes: List<Relay>) = operation {
@@ -103,7 +143,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         updateNodes { repository.remove(relay) }
     }
     fun refresh() = operation {
-        updateNodes { repository.refresh() }
+        updateNodes { repository.refresh(services.preferences.data.first(), automatic = false) }
     }
 
     fun loadHistory(fingerprint: String, force: Boolean = false) {
@@ -124,10 +164,4 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeHistory() { historyJob?.cancel(); historyMutable.value = HistoryState() }
 
-    override fun onCleared() {
-        client.dispatcher.cancelAll()
-        client.connectionPool.evictAll()
-        client.cache?.close()
-        super.onCleared()
-    }
 }

@@ -20,7 +20,7 @@ fun onionooClient(cacheDirectory: File): OkHttpClient = OkHttpClient.Builder()
 class OnionooApi(
     private val client: OkHttpClient,
     private val base: HttpUrl = "https://onionoo.torproject.org/".toHttpUrl()
-) {
+) : RelayGateway {
     private val json = Json { ignoreUnknownKeys = true }
     private fun details(vararg parameters: Pair<String, String>): RelayResponse {
         val url = base.newBuilder().addPathSegment("details")
@@ -77,7 +77,7 @@ class OnionooApi(
         }
     }
 
-    fun search(query: String): RelayResponse {
+    override fun search(query: String): RelayResponse {
         val fp = RelayIdentity.fingerprint(query)
         return if (fp != null) details("lookup" to RelayIdentity.lookupHash(fp)).also { result ->
             if (result.truncated != 0 || result.relays.any { it.fingerprint != fp })
@@ -90,7 +90,7 @@ class OnionooApi(
     }
 
     // Only call for a confirmed public relay returned by Onionoo.
-    fun family(relay: Relay): List<Relay> {
+    override fun family(relay: Relay): List<Relay> {
         val fingerprint = requireNotNull(RelayIdentity.fingerprint(relay.fingerprint))
         val result = details("family" to fingerprint)
         if (result.relays.none { it.fingerprint == fingerprint } || result.truncated > 0)
@@ -98,7 +98,7 @@ class OnionooApi(
         return result.relays
     }
 
-    fun refresh(nodes: List<Relay>): List<Relay> = mergeRelays(emptyList(), nodes).chunked(50).flatMap { batch ->
+    override fun refresh(nodes: List<Relay>): List<Relay> = mergeRelays(emptyList(), nodes).chunked(50).flatMap { batch ->
         val response = details("lookup" to batch.joinToString(",") { RelayIdentity.lookupHash(it.fingerprint) })
         if (response.truncated != 0 || response.relays.any { result -> batch.none { it.fingerprint == result.fingerprint } })
             throw IOException("Incomplete or unexpected lookup response")

@@ -9,6 +9,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkInfo
+import org.myonionfamily.monitor.MonitorWorker
+import java.util.concurrent.TimeUnit
 import org.myonionfamily.data.local.RelayStore
 import org.myonionfamily.model.Relay
 
@@ -67,5 +74,25 @@ class LocalSmokeTest {
             RelayStore(directory).save(emptyList())
             assertTrue(RelayStore(directory).load().isEmpty())
         } finally { directory.deleteRecursively() }
+    }
+
+    @Test fun disabledBackgroundWorkerCompletesWithoutFetchingOrChangingRelayData() {
+        val context = instrumentation.targetContext
+        val services = (context.applicationContext as OnionApplication).services
+        val original = runBlocking { services.preferences.data.first() }
+        val stored = RelayStore(context.noBackupFilesDir).load()
+        try {
+            runBlocking { services.preferences.updateData { it.copy(background = false, refreshOnOpen = false) } }
+            val request = OneTimeWorkRequestBuilder<MonitorWorker>().build()
+            val manager = WorkManager.getInstance(context)
+            manager.enqueue(request).result.get(10, TimeUnit.SECONDS)
+            val deadline = SystemClock.uptimeMillis() + 10_000
+            var state = manager.getWorkInfoById(request.id).get()!!.state
+            while (!state.isFinished && SystemClock.uptimeMillis() < deadline) {
+                SystemClock.sleep(50); state = manager.getWorkInfoById(request.id).get()!!.state
+            }
+            assertEquals(WorkInfo.State.SUCCEEDED, state)
+            assertEquals(stored, RelayStore(context.noBackupFilesDir).load())
+        } finally { runBlocking { services.preferences.updateData { original } } }
     }
 }

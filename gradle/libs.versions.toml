@@ -10,8 +10,13 @@ okhttp = "4.12.0"
 junit = "4.13.2"
 robolectric = "4.14.1"
 testRunner = "1.6.2"
+work = "2.10.1"
+datastore = "1.1.7"
 
 [libraries]
+work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
+work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
+datastore = { module = "androidx.datastore:datastore-core", version.ref = "datastore" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-ui = { module = "androidx.compose.ui:ui" }

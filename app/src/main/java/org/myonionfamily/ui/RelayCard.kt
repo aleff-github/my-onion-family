@@ -31,7 +31,7 @@ import java.time.format.FormatStyle
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RelayCard(relay: Relay, expanded: Boolean, busy: Boolean, onToggleDetails: () -> Unit, onRemove: () -> Unit,
-    identity: String = relay.fingerprint.take(8), onStatistics: () -> Unit = {}) {
+    identity: String = relay.fingerprint.take(8), displayName: String = relay.nickname, onStatistics: () -> Unit = {}) {
     val locale = LocalConfiguration.current.locales[0]
     val weight = relay.consensusWeight?.let { NumberFormat.getIntegerInstance(locale).format(it) }
         ?: stringResource(R.string.unknown)
@@ -41,7 +41,8 @@ internal fun RelayCard(relay: Relay, expanded: Boolean, busy: Boolean, onToggleD
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 Column(Modifier.padding(end = Spacing.small)) {
-                    Text(relay.nickname, style = MaterialTheme.typography.titleMedium)
+                    Text(displayName, style = MaterialTheme.typography.titleMedium)
+                    if (displayName != relay.nickname) Text(relay.nickname, style = MaterialTheme.typography.labelMedium)
                     Text(stringResource(R.string.identity_hint, identity), style = MaterialTheme.typography.labelSmall,
                         fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -117,7 +118,7 @@ internal fun RelayDetails(relay: Relay) {
             DetailLabel(stringResource(R.string.flags_label))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small),
                 verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                if (relay.flags.isEmpty()) InfoBadge(stringResource(R.string.unknown))
+                if (relay.flags.isNullOrEmpty()) InfoBadge(stringResource(R.string.unknown))
                 else relay.flags.forEach { InfoBadge(it) }
             }
         }
