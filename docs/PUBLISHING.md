@@ -1,0 +1,66 @@
+# Publication and release signing
+
+## First public beta
+
+The repository became public on 2026-12-16. Version **0.3.1-beta.1**, version code **4**, is prepared on `release/fdroid` from the reviewed `refactor/security-hardening` branch. Neither `main` nor `develop` is merged as part of this publication. The tagged source is the source of the beta, even while the default GitHub branch still contains the original project specification.
+
+This is a GitHub **prerelease**, not an official F-Droid listing. The [inclusion policy](https://f-droid.org/en/docs/Inclusion_Policy/) checked on 2026-12-16 normally requires six months of public development, with exceptions including demonstrated users, an author already maintaining F-Droid apps, or an event-specific app. This first app has no claimed exception. Collect voluntary real-world testing feedback; do not invent installation statistics. Recheck the policy before submitting.
+
+## Signing identity
+
+Application ID: `org.myonionfamily`. Release signing key: RSA 4096, alias `my-onion-family`, certificate subject `CN=My Onion Family`.
+
+Certificate SHA-256:
+
+```text
+0773ec8618ae2c285f9622b35e54929d83218b3bff9d4bacfc4a9c8d52502006
+```
+
+The PKCS#12 key and its password file are kept **outside Git**, with private filesystem permissions. Back up both in encrypted offline storage before relying on this identity for future releases. Losing the key prevents ordinary updates signed with this identity. Never upload the key/password as release assets, issue attachments or build logs. The public DER certificate is safe to distribute.
+
+Signing is a separate local step after Gradle completes. No signing secret is placed in Gradle properties, command-line password values, metadata or the APK. The PKCS#12 entry uses the store password. Use OpenJDK 17 for both building and signing. The signing script uses zipalign 35.0.0 for 16 KiB alignment and apksigner 34.0.0 for compatibility with the [F-Droid signature-copy workflow](https://f-droid.org/en/docs/Reproducible_Builds/).
+
+## Build, test and sign locally
+
+Install Android platform 35, build-tools 34.0.0 and 35.0.0, and a local emulator/device. Set `ANDROID_HOME` and `JAVA_HOME`; put `$JAVA_HOME/bin` first on `PATH`.
+
+```sh
+git checkout v0.3.1-beta.1
+ONIONOO_LIVE_TEST=1 HARDENING_BENCHMARK=1 ./gradlew \
+  :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest \
+  :app:lintDebug :app:lintRelease :app:connectedDebugAndroidTest
+scripts/sign-release.sh \
+  app/build/outputs/apk/release/app-release-unsigned.apk \
+  my-onion-family-0.3.1-beta.1.apk \
+  /private/path/release.p12 /private/path/release-password.txt
+```
+
+The signing script refuses an existing output file, verifies v2/v3 signatures and alignment, then prints the APK checksum and public certificate details. Minimum Android API 26 supports these signature schemes. Do not substitute the debug key. A locally generated debug install must be uninstalled before this release can be installed; uninstalling erases the app's local data.
+
+## F-Droid candidate
+
+- Recipe: `metadata/org.myonionfamily.yml`. Copy it into an up-to-date `fdroiddata` checkout when ready to submit.
+- Store listing: `fastlane/metadata/android/en-US` and `it-IT`. No Fastlane installation is needed.
+- Icon: faithful rasterization of the existing launcher vector, 512 × 512 pixels. Assets remain GPL-3.0-only.
+- Screenshots: unedited local emulator captures of the actual Compose screens using deterministic synthetic test data; they are illustrative, not live relay measurements. English screenshots use the English listing; the Italian screenshot uses the Italian interface.
+- Recipe references an immutable version tag and the signed GitHub APK. `AllowedAPKSigningKeys` pins the certificate above. Future submissions must pass signature-copy reproducibility on F-Droid's own infrastructure to retain this signing identity.
+- Automatic update checks are intentionally off for the first beta. Enable a stable-tag update policy only after the release process and eligibility have been reviewed.
+
+In a local `fdroiddata` checkout with SDK/JDK/Gradle configured:
+
+```sh
+fdroid lint org.myonionfamily
+fdroid build --test --scan-binary org.myonionfamily:4
+```
+
+Do not use `--skip-scan`, disable checksum verification or hide warnings to obtain a successful build. Local success does not prove acceptance or reproducibility on the official build server.
+
+## Remaining work before an official listing
+
+- Establish public development history or actual users and ask maintainers to assess eligibility.
+- Complete physical-device, TalkBack and long-duration background/battery testing; emulator results cannot substitute for these.
+- Upgrade the Android/Kotlin/test toolchain as a coordinated, separately tested change. [Known toolchain advisories](BUILD_ADVISORIES.md) remain open. None of the affected coordinates from that review are packaged in the runtime APK, but build-host risks remain. This beta retains the audited toolchain and checksum pins; it does not claim those advisories have been patched.
+- Verify reproducibility using the official build environment and review the application ID, metadata, licensing and Onionoo privacy disclosure with F-Droid maintainers.
+- Back up the release key and password securely. There is no automatic backup or key recovery service.
+
+See [BETA_TESTING.md](BETA_TESTING.md) for tester instructions and [PUBLICATION_REVIEW.md](PUBLICATION_REVIEW.md) for local evidence.

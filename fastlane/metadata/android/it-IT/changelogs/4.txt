@@ -1,0 +1,4 @@
+Prima beta pubblica, basata sulla versione 0.3.0 e sulla revisione di sicurezza.
+Include monitoraggio relay, grafici storici, impostazioni e notifiche facoltative.
+Rafforzati parsing, cancellazione delle richieste, persistenza e semantica di accessibilità.
+Questa beta non introduce nuove funzioni di monitoraggio.

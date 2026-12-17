@@ -1,0 +1,28 @@
+Categories:
+  - Internet
+License: GPL-3.0-only
+AuthorName: My Onion Family contributors
+SourceCode: https://github.com/aleff-github/my-onion-family
+IssueTracker: https://github.com/aleff-github/my-onion-family/issues
+Translation: https://github.com/aleff-github/my-onion-family/blob/release/fdroid/TRANSLATING.md
+
+AutoName: My Onion Family
+
+RepoType: git
+Repo: https://github.com/aleff-github/my-onion-family.git
+Binaries: https://github.com/aleff-github/my-onion-family/releases/download/v%v/my-onion-family-%v.apk
+
+Builds:
+  - versionName: 0.3.1-beta.1
+    versionCode: 4
+    commit: v0.3.1-beta.1
+    subdir: app
+    gradle:
+      - yes
+
+AllowedAPKSigningKeys: 0773ec8618ae2c285f9622b35e54929d83218b3bff9d4bacfc4a9c8d52502006
+
+AutoUpdateMode: None
+UpdateCheckMode: None
+CurrentVersion: 0.3.1-beta.1
+CurrentVersionCode: 4

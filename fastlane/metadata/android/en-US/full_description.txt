@@ -1,0 +1,14 @@
+Monitor public Tor relays and their mutual families using the Tor Project's public Onionoo service.
+
+• Add relays by nickname or fingerprint, or preview and import a mutual family.
+• See relay status, consensus weight and the last published update.
+• Explore bandwidth, uptime, weight and selection probability history with interactive charts.
+• Inspect relay addresses, flags, version and family information.
+• Choose light, dark or system theme, English or Italian, local aliases and sorting.
+• Optionally enable background refresh and notifications for confirmed relay changes.
+
+No account, advertising or analytics. Your watchlist, preferences and cached data stay on your device. Background monitoring and notifications are off by default.
+
+Onionoo data is delayed, not a real-time availability probe. Missing and stale data are identified. Requests go directly to Onionoo over HTTPS and reveal the device's network address and requested public relay identifiers to that service; they are not routed through Tor. This app does not provide a VPN or anonymize other traffic. Bridges are not supported.
+
+Free software under GPLv3. Unofficial project, not affiliated with the Tor Project. Android 8.0 or newer.

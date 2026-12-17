@@ -2,6 +2,12 @@
 
 A free, minimal Android application for monitoring public Tor relays and their mutual families through Onionoo. Unofficial; not affiliated with the Tor Project.
 
+## Public beta
+
+[Download 0.3.1-beta.1](https://github.com/aleff-github/my-onion-family/releases/tag/v0.3.1-beta.1) for Android 8.0 or newer. This is a testing release, not yet listed in the official F-Droid catalog. Read the [beta testing guide](docs/BETA_TESTING.md) and [privacy policy](PRIVACY.md) before installing.
+
+The release is built and tested locally and signed with the project's release certificate. Source is tagged; the beta does not merge the security-review branch into `main` or `develop`. See [publication and signing](docs/PUBLISHING.md) for reproduction instructions and known limitations.
+
 ## Build and test locally
 
 Install JDK 17, Android SDK 35 and Android Studio if desired. The bundled Gradle wrapper pins 8.11.1. Set the Android SDK path in local.properties or ANDROID_HOME.
@@ -30,7 +36,7 @@ Search by nickname or complete fingerprint, select a public relay, optionally pr
 
 Fingerprints are normalized before storage and merging. Failed or incomplete refreshes preserve the entire saved snapshot; a relay absent from a successful complete response becomes unknown. Older responses cannot replace newer saved data. Source data older than 24 hours (or without a timestamp) is visibly marked. Corrupt local storage is preserved and blocks writes; Retry attempts to load it again without resetting it.
 
-`.fdroid.yml` provides initial F-Droid metadata. A tagged, reviewed build recipe and release signing are still needed before submission.
+`metadata/org.myonionfamily.yml` contains the candidate F-Droid recipe; `fastlane/metadata/android` contains English/Italian descriptions, icons, screenshots and changelogs. The recipe is preparation for a later submission, not evidence of F-Droid acceptance. Automatic F-Droid updates remain disabled during beta testing.
 
 Local results for version 0.3.0: [settings and monitoring review](docs/SETTINGS_REVIEW.md). Earlier version 0.2.0: [historical monitoring review](docs/MONITORING_REVIEW.md).
 

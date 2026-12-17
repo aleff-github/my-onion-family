@@ -1,0 +1,4 @@
+First public beta, based on version 0.3.0 and the security review.
+Includes relay monitoring, historical charts, settings and optional notifications.
+Hardened parsing, cancellation, local persistence and accessibility semantics.
+No new monitoring features in this beta.
