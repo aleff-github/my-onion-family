@@ -26,6 +26,8 @@ Install Android platform 35, build-tools 34.0.0 and 35.0.0, and a local emulator
 
 ```sh
 git checkout v0.3.1-beta.1
+git status --porcelain # must be empty before a distribution build
+./gradlew clean
 ONIONOO_LIVE_TEST=1 HARDENING_BENCHMARK=1 ./gradlew \
   :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest \
   :app:lintDebug :app:lintRelease :app:connectedDebugAndroidTest
@@ -34,6 +36,8 @@ scripts/sign-release.sh \
   my-onion-family-0.3.1-beta.1.apk \
   /private/path/release.p12 /private/path/release-password.txt
 ```
+
+Build only after the release commit/tag exists, from a clean checkout with no previous build outputs. AGP embeds the source revision in the release APK; building before committing produces a different APK. Keep the VCS information and baseline profiles enabled. The final checksum report is attached separately to the release to avoid a circular dependency between the APK's embedded commit and its own checksum.
 
 The signing script refuses an existing output file, verifies v2/v3 signatures and alignment, then prints the APK checksum and public certificate details. Minimum Android API 26 supports these signature schemes. Do not substitute the debug key. A locally generated debug install must be uninstalled before this release can be installed; uninstalling erases the app's local data.
 
@@ -63,4 +67,4 @@ Do not use `--skip-scan`, disable checksum verification or hide warnings to obta
 - Verify reproducibility using the official build environment and review the application ID, metadata, licensing and Onionoo privacy disclosure with F-Droid maintainers.
 - Back up the release key and password securely. There is no automatic backup or key recovery service.
 
-See [BETA_TESTING.md](BETA_TESTING.md) for tester instructions and [PUBLICATION_REVIEW.md](PUBLICATION_REVIEW.md) for local evidence.
+See [BETA_TESTING.md](BETA_TESTING.md) for tester instructions and the [publication report attached to the beta](https://github.com/aleff-github/my-onion-family/releases/download/v0.3.1-beta.1/PUBLICATION_REVIEW.md) for local evidence.
