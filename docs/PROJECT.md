@@ -37,7 +37,7 @@ API reference: https://metrics.torproject.org/onionoo.html
 - Decode bandwidth/weights/uptime histories for available month, six-month, year and five-year ranges; preserve nulls, never fabricate missing observations.
 - Document aggregate formulas and distinguish unavailable, old, observed and estimated values.
 - Complete English/Italian resources and light/dark themes, without additional runtime dependencies.
-- Build, lint, test gestures and real Onionoo integration locally; publish changes to develop only.
+- Build, lint, test gestures and real Onionoo integration locally; publish reviewed changes to main and identify releases with immutable tags.
 
 ## Settings and monitoring acceptance criteria (0.3.0)
 - Home toolbar gear; Appearance, Monitoring, Notifications, Personalization and About categories.
@@ -45,4 +45,4 @@ API reference: https://metrics.torproject.org/onionoo.html
 - Use one unique WorkManager job, a shared hourly automatic throttle and a serialized foreground/background mutation path.
 - Compare fresh, strictly newer confirmed observations; persist checkpoints before posting; never infer offline from connection failures or absent data.
 - Expose actual app/license/privacy/contribution information, keep EN/IT resources complete, and show no unfinished feature controls.
-- Recheck dependency licenses, run all verification locally and publish develop only.
+- Recheck dependency licenses, run all verification locally and publish reviewed changes to main.

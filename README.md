@@ -6,7 +6,9 @@ A free, minimal Android application for monitoring public Tor relays and their m
 
 [Download 0.3.1-beta.1](https://github.com/aleff-github/my-onion-family/releases/tag/v0.3.1-beta.1) for Android 8.0 or newer. This is a testing release, not yet listed in the official F-Droid catalog. Read the [beta testing guide](docs/BETA_TESTING.md) and [privacy policy](PRIVACY.md) before installing.
 
-The release is built and tested locally and signed with the project's release certificate. Source is tagged; the beta does not merge the security-review branch into `main` or `develop`. See [publication and signing](docs/PUBLISHING.md) for reproduction instructions and known limitations.
+The release is built and tested locally and signed with the project's release certificate. `main` contains the complete beta project, including source, tests, documentation and F-Droid metadata. The immutable tag `v0.3.1-beta.1` identifies the exact source used for the published APK. See [publication and signing](docs/PUBLISHING.md) for reproduction instructions and known limitations, and the [publication review](docs/PUBLICATION_REVIEW.md) for the recorded test results.
+
+Use `main` as the project's canonical branch. Future changes can use short-lived branches reviewed into `main`; published versions are identified by tags. The earlier `develop`, `refactor/security-hardening` and `release/fdroid` branches are retained as historical references and are not separate versions to combine. Review reports describe the repository state at the time of each review.
 
 ## Build and test locally
 

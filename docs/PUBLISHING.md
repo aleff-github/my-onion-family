@@ -2,7 +2,9 @@
 
 ## First public beta
 
-The repository became public on 2026-12-16. Version **0.3.1-beta.1**, version code **4**, is prepared on `release/fdroid` from the reviewed `refactor/security-hardening` branch. Neither `main` nor `develop` is merged as part of this publication. The tagged source is the source of the beta, even while the default GitHub branch still contains the original project specification.
+The repository became public on 2026-12-16. Version **0.3.1-beta.1**, version code **4**, was prepared on `release/fdroid` from the reviewed `refactor/security-hardening` branch. Following publication, `main` was advanced to include that complete history and the publication report. It is now the canonical branch for the project; the earlier working branches are historical references.
+
+The immutable tag `v0.3.1-beta.1` remains the exact source of the published APK. Later documentation or metadata edits on `main` do not change that release. Build from the tag when reproducing it. Statements about untouched branches in the original publication report describe the state before this consolidation.
 
 This is a GitHub **prerelease**, not an official F-Droid listing. The [inclusion policy](https://f-droid.org/en/docs/Inclusion_Policy/) checked on 2026-12-16 normally requires six months of public development, with exceptions including demonstrated users, an author already maintaining F-Droid apps, or an event-specific app. This first app has no claimed exception. Collect voluntary real-world testing feedback; do not invent installation statistics. Recheck the policy before submitting.
 
