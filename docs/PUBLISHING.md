@@ -46,6 +46,7 @@ The signing script refuses an existing output file, verifies v2/v3 signatures an
 ## F-Droid candidate
 
 - Recipe: `metadata/org.myonionfamily.yml`. Copy it into an up-to-date `fdroiddata` checkout when ready to submit.
+- The recipe pins the full release commit and installs OpenJDK 17 from Debian Bookworm on the Debian build image. The default F-Droid runner's Java 21 alone does not satisfy this release's `jvmToolchain(17)` requirement.
 - Store listing: `fastlane/metadata/android/en-US` and `it-IT`. No Fastlane installation is needed.
 - Icon: faithful rasterization of the existing launcher vector, 512 × 512 pixels. Assets remain GPL-3.0-only.
 - Screenshots: unedited local emulator captures of the actual Compose screens using deterministic synthetic test data; they are illustrative, not live relay measurements. English screenshots use the English listing; the Italian screenshot uses the Italian interface.
@@ -56,10 +57,14 @@ In a local `fdroiddata` checkout with SDK/JDK/Gradle configured:
 
 ```sh
 fdroid lint org.myonionfamily
+fdroid rewritemeta org.myonionfamily
+fdroid lint -f org.myonionfamily
 fdroid build --test --scan-binary org.myonionfamily:4
 ```
 
 Do not use `--skip-scan`, disable checksum verification or hide warnings to obtain a successful build. Local success does not prove acceptance or reproducibility on the official build server.
+
+Use the formatter version used by fdroiddata's pipeline. The 2026-12-17 packaging review used fdroidserver `08c94c9e0062da004b841727164a55301127d07b` with ruamel.yaml 0.18.6. Its canonical YAML wraps the long `Binaries` URL, including a formatter-generated trailing space after the key; preserve the generated format. Submit from a dedicated unprotected branch in the fdroiddata fork, containing only this app's metadata changes.
 
 ## Remaining work before an official listing
 

@@ -1,7 +1,7 @@
 Categories:
-  - Internet
+  - Network Analyzer
 License: GPL-3.0-only
-AuthorName: My Onion Family contributors
+AuthorName: Aleff
 SourceCode: https://github.com/aleff-github/my-onion-family
 IssueTracker: https://github.com/aleff-github/my-onion-family/issues
 Translation: https://github.com/aleff-github/my-onion-family/blob/main/TRANSLATING.md
@@ -10,17 +10,27 @@ AutoName: My Onion Family
 
 RepoType: git
 Repo: https://github.com/aleff-github/my-onion-family.git
-Binaries: https://github.com/aleff-github/my-onion-family/releases/download/v%v/my-onion-family-%v.apk
+Binaries: 
+  https://github.com/aleff-github/my-onion-family/releases/download/v%v/my-onion-family-%v.apk
 
 Builds:
   - versionName: 0.3.1-beta.1
     versionCode: 4
-    commit: v0.3.1-beta.1
+    commit: dee9a606a4b2beacafcdd96d1b96b3b5d87cefc4
     subdir: app
+    sudo:
+      - echo "deb https://deb.debian.org/debian bookworm main" > /etc/apt/sources.list.d/bookworm.list
+      - apt-get update
+      - apt-get install -y -t bookworm openjdk-17-jdk-headless
+      - update-java-alternatives -s java-1.17.0-openjdk-amd64
     gradle:
       - yes
 
 AllowedAPKSigningKeys: 0773ec8618ae2c285f9622b35e54929d83218b3bff9d4bacfc4a9c8d52502006
+
+MaintainerNotes: |-
+  First public beta. Updates are manual while the stable release policy is reviewed.
+  The source requires Java 17; install it explicitly on the Debian build image.
 
 AutoUpdateMode: None
 UpdateCheckMode: None
